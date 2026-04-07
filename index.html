@@ -1,0 +1,1635 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#C8821A">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Golden Pub">
+  <meta name="description" content="Application interne — Equipe The Famous Golden Pub">
+  <title>The Famous Golden Pub</title>
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json">
+
+  <!-- Apple touch icons -->
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+
+  <!-- React 18 -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+  <!-- Babel Standalone pour JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      background: #FDF6EC;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      -webkit-text-size-adjust: 100%;
+      overscroll-behavior: none;
+    }
+    #root { height: 100%; }
+    /* Splash screen while app loads */
+    #splash {
+      position: fixed; inset: 0;
+      background: linear-gradient(180deg, #FFF8EE 0%, #FDF0DC 100%);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      z-index: 9999; transition: opacity .4s ease;
+    }
+    #splash.hide { opacity: 0; pointer-events: none; }
+    #splash-tiger { font-size: 64px; margin-bottom: 16px; animation: pulse 1.5s ease infinite; }
+    #splash-title { font-size: 13px; color: #A06018; letter-spacing: .15em; text-transform: uppercase; font-weight: 700; }
+    #splash-bar { width: 120px; height: 3px; background: #F0D890; border-radius: 3px; margin-top: 24px; overflow: hidden; }
+    #splash-fill { height: 100%; background: linear-gradient(90deg, #C8821A, #F0A830); border-radius: 3px; animation: load 1.8s ease forwards; }
+    @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
+    @keyframes load { 0%{width:0%} 100%{width:100%} }
+  </style>
+</head>
+<body>
+
+  <!-- Splash screen -->
+  <div id="splash">
+    <div id="splash-tiger">🐯</div>
+    <div id="splash-title">The Famous Golden Pub</div>
+    <div id="splash-bar"><div id="splash-fill"></div></div>
+  </div>
+
+  <div id="root"></div>
+
+  <script type="text/babel">
+var { useState, useMemo, useEffect, useCallback } = React;
+
+// ── GOLDEN PUB - 3 rue Croix-Belle-Porte, 02100 Saint-Quentin
+var SITE_LAT = 49.8456;
+var SITE_LON = 3.2878;
+var SITE_RADIUS = 150;
+
+var LOGO_WIDE  = "data:image/webp;base64,UklGRhAbAABXRUJQVlA4WAoAAAAQAAAAxAAAYwAAQUxQSMMKAAAB8Ib/nyFJ9v+93hHRo7XtPcbatm3MzLF99ti2bZ+ztm3rszvrvWGb010R8X7eqKqenszsvj43I2IC9P/dIYapn5mkMNVL0q9P3kI2hbKYYrAQUww2wIJp5GdQd1ecKsWocVswk6SDb6XM51dKUyGLSdKi23/xhMuuvvzkb+255gz1z9r6Cihk/8JUKAZJ2vqPDzF89MGbr7j6hnkPO6VC5hNTnxCkFXf62g1AzaU/V4YX6HtvHAkxJZuyxCjtcfoLgGdnuNdaSqnVGfR9da1ZiCnF0A0WTdrkDKDmysKs9QvLrLnzj369pKwTQooaGpK1zqKknU6s1OIs/OdH4aGlrAuCJNkKG+w1d/ZOq0iK1q4oTTvqKqDQxApj/j4ldeJGx5x054v0v3zRh1aUYouiKb3jdqjFaaZXf2ZVs/YF2/Bq+svY/PljwDM/W10WWhKCdOBNUCrNzXxeSe033UBvdLTH0DF47hhTakOI0vYXQqk02f3BtRXaF3Qu/a/OO+NPP//D2Y/BKFz2NgVrmkVpq9OhVhpeuDJEa5+tduJt53xv39U0cIk591J6vPoJKTQrSm87DrzQ/MynFVs33phSCtLiv4IMJyym0KAQtNzPRvFCG72+spKsfRYUUgymfkvSUfOpmRtWUGyIxSjNfRgKLS3spdi+BbakHV5x73HbcooLz0KMkjY/F7LT1uo7d5A0ol1L8cz1SyhMkIWY+qNJ0vTdT4HitLeySydpRB8jk7l6UYUJsBQ1zulrHvin+4BCmzOfVOoiJZ1JIXPR9GALEqKkaevs8q4v/eQP/zz+ygfmA7XQ7sIVIXRSsJWfrZUeJyuGcYUorfKu4+7vMc6SK213eitZ6CJFzSZDj9/Lkg0JQdrgL88D1DywVKcLC59Q7IwQUwpDlHQaBTJ/mC5Fk4UUpM2OLVBKdbrV/aXVFLpicArWF2yV56tD4daDRzR48xOA4nRw5gtK3WDpxDO/c+g6kpRMUtRsMlDgtiMW1YzXv/NcoNDNxS9V6IZgHwfGbvj2ZiYFSUl/ogC1wCO3PZCBQlc7Ty0m6wQFHZpHAW75zKIKkoVpd1IBagUohe6sC5T9gWnWERrRZ+jV7HDn+opS0hfIfVBrdTq1VPBxOLzPpoUQOsFGdB4Zao9n1lVQsg8N61bn5buhMM5a7ttR4w3WLkVbL9cK9LhxJFrSnzqqPrfJZ+ZBwQfUUY6Slt9sw7e9IQTJNF6L1gKZbqQ4To+fa5rNfJTaRTiPv02zdzyE2udw4Yje+Ai4f1PJ9JblZUNamvQ3Mu54Zq70GQrd7PjRki6lUHvc8/ultcMjFHd/ceeQ3nziUtPiALP1j17DrA0/oec47qXss+TL1TuKil9x7O+vogKvrS4d5lQgc5X0kT9reJr+rc8pNsxMSd8mgztUxm7F6WxnoI8e/4X1NHP6XWT6K//8+DMn7nrMbAt9bTRJUUf2AY6D0+Fecq64P/7RJaXVizPOWz8D7BSiTNsuHaxZNqJFZilotdfwAY5XJseXrzv1LMYxVj54E1f0/q6ooNlbKDRLmn79tSNBIw9Sh0ySXhjqfYUT3sBDP+WFtRTUeLPFfngrzNWIrqYMYPL0UkrfwDr2vq/797/3ymtnWZCCNcnSjPAd6Pm8lPQLct8knuGh3//97x9WUAvvzZnCPkrXUSc5Cv3zQsMsTf/Au37kDtmP1W5UJn+vVOYoSRYaE3UU4EDlQR3neQpQufGx8vzqMjXXRt7zUG8suwPV17uEMgUo/GtT5q1gQSu9TdaIqK3pd3e8x48+Q28K4P7UZu9dS8G05joNCbbGkxT6nepPn+7F21Rr+7ww8CCNqMlBb7kdH+A4uDOpO/AyFH90JZlk1hRFrXFLdgB3r7lVzrxTqC3j4YtevRqncPOiZmquSdr+rJ7ThZlP/5bSqsLpq7zTAcp8PqPUHNPIu2/GvRuch2i589wj4FSHV9az0BjT0lcxqTs+zBlYaylw4bkHKaixIZ3EWO0Qb5zjDK0ll5Iz/dfsJcnU2KA1vDqTdq0O3ldyYXB+at4F75FCCGquacVnGeAt8tIeyLnXK7nnwE07f/mkS449fJ0lJSmq0UGvz3Sgt6Tyn3sY3Dtyzj5LaXiIpqatN+o+wNviPHAJdVjxJmW+vsQnvv2ZP197+ne3laSYYogxmJoftTuFdhcujI9ShzTbeXamhsYUTe21sNh91HY5Lyz+rpoH+TXP4s2hsF+akaLFFNXuoF/85iG8VcCTF76M91Xe/Gtyg7L/VkkdGLU9D/y01rbB45VB63+pUYUrFLog6LLK1Q/jLSv1mifxAet9vUleuU1daFrmRSqFzqys+9VGlXKDrBOWex53OtCH7fvTcdWysDJ/VOqEJZ/B6dQ6n+a69y5fzUIHBK2bh9W6cBxfIJ+gcXu58nfzfWFUnl9cpg5Mej+ZlnqdIPfx1Ov/XhfS6JoWusDCTZQBlcuvoXZBo51XV1UXRG1DZWBm7y+QO6eWhVPrU7Nkg8xalPQn8iDnvQ/jjerCwncU1QGmW6i4A5TbmWwLf1VUN95FLuDFAe+rPmk4zy2u0BE3F3j5ecBxAKfF3jRqb2vFTgi6mjuPWHm5bf9dGOjc/VT1tjQ/c2pnXPrfxdT/5h94Aa/PrXE1uSWON6ZUd9xLfnUJWRdIS0vJLI7oZAoU3qM5d9deqa1wJrL6BNTK8FNjUEeaSYq2ARWcJ2YG7QrgLWAiPDPeUt1rzsBF815x6gs3f3WWrCNM/VHHkaFwhuKI9rzk1K/Mb8PE3vNc9UGVwX73HIWV3viW1y+vro22XqlA5iuWZJIOIy+Yc+9rtbh7qcPcF477k8cs/k96fbXHxXfVV+f9473rJZkGJ+sYnUIBKrspSnHEzpiIwrHvY2gtDpX33EMd5BNSuFBa/HJKLRWODYu/flWTpCizEIKpY6M29Qo4r64sk0yLP40viHuvXqI5d/dq76z/OVAqjy7x8IDqDPYFcJ5ZPWrpmwDu/ZKZJMUUTB0ddAEFqNxqJilqFyqA11Lcay25ABwTlNZ94zo6jevOe5Kx/N8NqX0TWQs4lU2UNHOL3ffefrpkFoKpu6N2oAJk/qYkKenH5L5xjz360GcVoiTZB7aUlvkzzP5pHoPR8rtbawXn4UdLdvCawR0YXd3MNDCp64MuoAz60ACzW6iAjz5y3pWPPfHw/5393f3WWnSGTLIQgiRF6aCfrPs0PA6c+Ul6ULjxM4A7cPoJwEt37akgWYwxmro+6K3V6XffQFEKWqeHU7ljjUWkRRabqcFRQ2OUzCQd9vO5i2302dP/ssTpjPV6zNWHb3kNxu797jRtttmbVo4yTZpJ3yL3Ve4bkUnJ3k2GzPFSMEmKKQYzLWhMGmf6PPArJWn1DTZcZ0RDgybPoIsofdl/oSQp6AxK37fCiGRmmviYooUUY9D033xl35FgUQOjWYzBTJOo6WZqX2FLRSlolVfxvvcrqamm4SGEYJqEg672MaDHDSFISjqGDBQObpAspWh9k3bUewF3XlzP+izOowLOForNmQKa9ro6U2/aVEFS1JZUwHl+KdkUSia9fqs3S0EDdqIApZ6joCl1VH/QwBCvoYePcbDS1EoKMZgGR20+RoVTQ9BUPmjLW3jxFzPMJhXrHAWlzVeRTJNL6hwFSdE0yabQObIYNPnOsoUEAFZQOCAmEAAAsDkAnQEqxQBkAD75bqtOqqcjojA82nlQHwlsCHABj7xovf0Izb+u/XAYF/n8Z3/vR//j923zxHo1/vfTT+qX0Unqwf4GwWMTvN39Lj7d9Gplbf/qO83gBOp7QKz01F/FHQ3/vPBo/A/8v2DP0t6N+dx7A9g/pSfuz7Kf7QtnZ1zkb9mK6V8wDHMN3nomBEns1vUh44D/N3731ZUNX6QtBjJeaDOMwEEwx7/5A8gNvQ50YPyP6/6RTRR412rQ3sw6fbTi/yyEbPbI/7r4UxVfQpusnYU4l5q0QtZmOHWSrwtn4V26KbfD17pjYs7f0WdKUVyjUtJbr/qg4XGhiFfJNMN4SBYygG+l6xLQb9yEOF8mfmTdb8F2ozDGg9KkQH4JYtuCjaMbD0PHOGHQ7TFP+noQIC/d9fwu5ME5JoeyukvZqL4N+i5DzOMQKC0JbCbSik2DUHsosuPPDpXWG+eehzfm2WWJQcpoi2P0D4f/P/e0u+PTAQE5tuDSS/yPXFtFVa0y/F4XEhtesPallXnprYXw2fKI2mzxNkcbgkbpgec6dOFTY/B0lQ7IU/Az+54q0SYZu0C1lcBPu8mYc8LSui8woMlyB1vdg9brDti8OH/mREIpqQAA/r56OPsJa4q/zS93bScFlAlMmWEE33W1v4xbd0N4glWqfWBkeSJXUB30vl5YvJ5vEJHRj9Vp3TxpC4K7aMyXKRghTU46C7/Vxvpa0CQQA4J0RsHwUWhbd1scqVuFYSCsfZ0I/+0zBqGZwsVAASnf2hU9XH5SQDpxnpHEmepDEnPSujo8CNufCULXfW7mdZDF0OrrtUNd/KdufKVqH2xKJEWvjk/KZFbdjEMJJz1l0OQULzad5n0vTryBkTBYt0AR8sMLFiBvraps8AJG017V/zHCvuhKIoBzo6LcOsdLGcZ550bc5CmoIUkFXro9h9fOfbuQ7CQvhNkyKjAZ2Y7Fi+0xtfyFKgNAxYIoVcXr05YfQ4/MRkeUYXZhpIiRgFiS6H1UGHuXFuXYkPHDBOSoPmQnLfkG1e2ThiepYHiKW4jlqlKvSLZptIHGFymrJjhQPcWdem/Len5/WjHMXC3hzZfpfO4OS773YSTAw+fmfD8A/hAvPytJalodQumVRWSv96Jt0x9NMkoSsEmlAq8gNSqfliHjpCAkoNFOKBb+279OlGHM6+3waX0Zo6edHMq2BABMHjBm+C0geJBjpPxqJDDgQHbMhsNAI6B1b2WXenwSLvbdCRlRpMzzo/2dmJEMIMioOd32LEM0pBkf6b+tl3ieB/SylzM314rIKsY4plcIfK4Q2F4HiOGSfTcwJkdoWF3cy8GeJMulCyLf/fkbtKQSQpZ9MTR1L8L0c/75VZSl5r+N8hxXb49+vgs/bgTOsfjUVypE2+Mzi7H6rgZW1Fqz5gIo1OXj3wqyuZqD9IO43S3iZCvQLN0yZxwFXiXM8hPBcVzAonjMXtweedFaBrhXIWp2lJhbz2RFhlUMEmZLN5OHMHQ3Q+kPn4CWivVSfC4pegV2pkUhdchq5ggcEfYYpQm2nFA4U/SMrNkTvQH6ADlSIEfy7686lMCQbK/6MyZDhmN+hC+/ZuEdQtPah7kte8gCHFUt1i6RNsfw6qefCbwKr+dAjiZKefwWQp2Y5UC+YHaG7Ajz3LwIygRYW+xcMmu0oyQIBZkqo4CqRm8LSKZrnuW8LmuXsMmpkvCbSCYtS3nvPDrhQJP9vmXjU4dpl7I4br09x/di0B8j7SxfG7VKhhf+t3v2jGxTr21gU3oSKrt+ZboGS23UIaXgIm6DKsKDru0yB8/XXxlSPlOlmEkqzBHbEiPovM15rSd9N7nS09cZKREJV1IcnOOqFdRV//c+oJH4J7FhZh3N/MkwZDPCde7UyLLbwyNbSD0FMyGYbsVA3p3aqY1DfywvWaC3m9btynC5pDmvWDS8gRKr1gfc3aA4/6bgHZu1+SH/G0SJEPApwVxLy3wGbwri7oWGVNsL5n927BUZ7uDh/nw5XV6t1us6MrX10B63uah26xGCi9m2UaWVSObS20bFqkJ6zsV4ALiQSa344TlIh9et3bR2P1PCaO1sSU9UkiUH0oJA37IgnvnPrqunoGEl2QSZ97E4Pgv2eKiI1vDmb2LJ2jvkGe5iStsBv2pKcYpZc4tsb6EuB4bxoAJZlzcIXLn8PrldqdzjTNQbPJflxCnx5cwm7ICQBI3YWlOzUKu0eS6d6lCUMO1RCnUlIq3qVpbx1GUlJOYaeE94hYnm+Jt3YZ3Spq3m1fcZGWovJuZfkVqCHPV5/W0cGonhk2oRafdRft7yS7Ix33sv0AcI8+VZw89OTuNyuyqScYTUR4N34aJAzNnGw1y6h2w1cvzMZieAIFjJmMqpTRlHzG/TvZ6qIY2HvtVYgW9xlf19s6IrwkeNj9o7KRaIC8nN1TyVPYpKa1+VcPQbigFvV5wxdv7M04oX/yiox45xmQOrD+zjrkzkkiywLDazJWWi5QLKs8Pn+gkGhfNQ2S1iFaZOu1w1VIjXNQ6oC+5JXIzSAEXmQ5N/gLuAfgUaDANG0+JoQpsW3JWKk6LYc8fFphQt1r45rfToL9btaIQ83mTWJ+rrxIc3Q6zx4OMRmLSIXU+RjCkDMT8JtLkFeiHOwaAte4aVjMZOfQy9AOBqzDS6nPBNxFcI5U0s4yi8dkk35CBVt+9qsWgA3SxDz8xRf3xj5eDkwH6yaZcCKU8P56fgKayhwsDtgx5d1MqPJVtxwoM33QCH00V+dx/xSA0m6ufsXWNEeaqS7A5U0wayd+MgpA7ZiANHTjnYB8Bc37vPSFKEo3Wa4HChIFd3cmaer/Pn10bq+qm0AfYc/+ckbbMElH71i4R0dXDhjUFgieb5BkVMeyaPmPGwBCgCPPSHIpfDW1TatKEZssIH7RT105K8a9REviv1KntpQk7J74sdXmyZx7TB8///59+SnHOiscoXvGw1uJL2sPyxqvNMekh/1cnRjjGI03qmvKA8zBg84WOZ60E84/JbQpYNZhUakWFtpC6kiw3uAch+1BEF//7WEV8f1yLQU9gvFLv7bkGSTxqgyGAGxG9TzVpKFZNgN6lekQ1GAz13Guy3XpfP3h2sNf5jRP7B5+mkfpDKrPvI1n4m+CU7w2RgT6zc/GlxVwWkrrzNIUIhtiJZISGOL3LOwM13/bXR4Ry7rWm+vBwCzWofPs/NTuNngvCEQc5+I7Wr10yLGtsdkRYt1Hgz0CdyAr0gQldj4G4h61uX4y9KeNlonq+JT+8OAQjfrs6gOrzzBjWnecGRrkh5557iDyC1EeOdWcAskfhqEBGhVNO8RqjIV3Wlc6BlmAdelAKnVtscLMN54kQD8mpu19W9ANX7nj6QuKkmIWftYtvS7GXrBGfh9vAZdx2Ai9RWEaPGkJOZIicayHkClmWSrSlVAuUSOXhDYSFSlOW2cGAvuVMqc89KeE/Npt30kSATs+NPNSc7p7SJwAV03KyKwlfoNcyRfKvZv49ePoK+MxXlOSzZsT0/GpPnrY1QTCDgnqkIn3s5Co9YRik3Br6RozYhELg8sDnMJ4Vtdhj2cKauaVIPHidviGEsaAwFOQXGKTgPXSUEvT3y8KK8NySqUKsEZzCyIiaYObmIaeMhQPf9Ij8zDqcwsNoydo3dESbW9Ma0VedRf/KC3YoNtc7zYDax66KRDgpVpkbIyEzdlZbbI2SJJ2QbUSlhNbHrNjSVIwW0HYsfpLh1ACH4R0DBEUoYIRsL18RBEL2p/HYGrWolwbrN0yHCC9LXHsrrjVqiZrjoB5qKkN94TDVGXyQqDGZfEAWM21aNJyVHoRI9CpGL+z5ovfhdHxylCZadtrtYampf/EC4eJqkcHwGOwbsvlyNLI9YIgeCK/2+7Kg9rbEz476A6DuBgIYFXNXTQeJsN+POwovv1jv//0hpgIlmHcnmiBX0b6OtYxpcPdHGCcmaihaqjoDXOUiELlF2eZ6yX73LWEIPyJjhS3ez7f8u4dSbC9v+G68kNFAZfhUJBtHeOc06ZYV2ovUOB5zWkgQjETBHzmEiKtD4HlcalnyT2rHfZcP4DuzFlr4ua6IqIgl3LuNwh8/S/qR/OzxAoLJjFAgBo/5P6QbWRRHnvzykHkkR5+X4MGPKURFZJKfeS5rc7CO6nMs/tVdckkpCGXcYNmhi9O+l+iY3slAuY/WfYSpic616SsOJ4ccYjv8jSP+kVKEPXVvmhf9Hug/mvJRjKACHBQ/64jUrXL/rRk/C69fKfBm3Mo3lwDndeCAjnuCXnPny3jZL7aI56iM2vN++y84EtwaRqX3GifcbsAHCUgIyvu90R+8pZF0AuhQtC7aaI8GgYO+C8od9AaOh7x0YHeH4RtZNbnTy7hgjogIYjx7kKjvF8/VbGAIMZV4TN8X3PVE4Snnw9vrjK19uznlKPjqVZXFKnvLQCh3N+Qy+mWaC/tRa+QLssRwXw2Q3Qrn66Amqv7xa31Ms5SFV9wglKjT+6EiP03KHLejmKTUU5DVmyGlN08XOzlc7AVWf9si5b0hr1MEjQXFpMIxaRfpySE49rbs14Ah2AarvvNvmcvIVQFX/N0NlGNuQCza7kCbndkY5agjlg0BSABr8Y4K3JqSvofyrcakardoH9c2DKh9P/hP5Ld6gCyaOo7T5dew/+h6k1hQSLYRocq5wHHdHZF2BzF/YV4nXdrDgK9u+owhC2orZ/YCxYSPB/pU192M8/aTwNcm/j1Y9eDmLhQ2zWYQ7Kw6nArWaMdzFOhsE4A60kxKXQDvdHOADj6f1eBSsJd+YRnnOSsYLhXCKB6V0nWjm+39ti1qe7B0Y1uaHc1U6AWBbUYBf8AOY6185gdHix3x86siV6EO+UDPSABReRF4ShasU3esIgJQLpxu/Xqd73pRXNhZ+oKR3jSyEfSyxNc5rbFVc7ixevUuSO5XbaMZAwIflkVEqlsd/S3fQ4DRhQ49pqt/Y7yDOc1U81lU7P3MVlb6tQPx/aPe+Ssvfl+AcgLWVBNL0kwDdOs61FHC06vK0QiNogL3qtwggcJ7s20FDN020Csv3vUh2q7JHp9ErBcTycUlToDc01QiXsqUST2M1Hwqm+CBlRLsnItYhCEvHWqUEFU7apsa7COzjhqQn/bp/QmGPvkx54bn+k0SRgvTgXOlKpxSnGpaypP5M9oQ3dJn6LLR9s9FqMcpfEyzch/yr7PsFRxHigmB85/+dZfQjjYFJoi5tw2gAmGDPEEh8LzzE0AAoFKFP5CZNzQMLi05NwLyIJrSxwTt4dun7Dx7AqSP0lnRQ9m0wjS4rlsV8Br/dO50B+U9fNH6cFnqxTXZcB0jxUzl0UZQbAWjyU/4YFDUy6c1Rfgn9QEbgB74rq4ERR2QvEukkdkcbUfJKDsAAY7pvlPABplf/5zKjKMbQvd2FBVoqp1h8Ca8WAU6DIy+rG/VJDujuO+OoEkb926CvicYpzLD9z+eJrQ7+LcPf9WIV++twAiHYkuFLBVKgAAAA";
+var LOGO_ROUND = "data:image/webp;base64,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";
+
+function haversine(a,b,c,d){var R=6371000,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,q=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)*Math.sin(y/2);return 2*R*Math.atan2(Math.sqrt(q),Math.sqrt(1-q));}
+
+function boom(){
+  var cols=["#C8821A","#E8B84B","#F5ECD8","#2DAA6B","#4A9EFF"];
+  for(var i=0;i<60;i++){
+    var el=document.createElement("div");
+    var c=cols[i%cols.length];
+    var sz=6+Math.floor(Math.random()*9);
+    var dur=(1.5+Math.random()*2).toFixed(1);
+    var del=(Math.random()*0.6).toFixed(1);
+    var isCircle=(i%2===0)?"50%":"2px";
+    el.style.cssText="position:fixed;pointer-events:none;z-index:9999;top:-12px;border-radius:"+isCircle+";animation:gpCF "+dur+"s "+del+"s linear forwards;";
+    el.style.left=(Math.random()*100)+"vw";
+    el.style.width=sz+"px";
+    el.style.height=sz+"px";
+    el.style.background=c;
+    document.body.appendChild(el);
+    setTimeout(function(e){if(e&&e.parentNode)e.parentNode.removeChild(e);},4000,el);
+  }
+}
+
+// ── RECIPE LIST
+const RL = [
+  {"id":1,"c":"cocktail","n":"Alpine Verde Colada","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":2,"c":"cocktail","n":"Antigua","m":"Build Up","t":"4 min","d":"Intermédiaire"},
+  {"id":3,"c":"sans-alcool","n":"Ape Revenge","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":4,"c":"spritz","n":"Aperitivo Spritz","m":"Build-Up","t":"3 min","d":"Facile"},
+  {"id":5,"c":"punch","n":"Big Punch","m":"Pitcher 3L  -  15 Pax","t":"15 min","d":"Facile"},
+  {"id":6,"c":"cocktail","n":"Booty-Rosy","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":7,"c":"sans-alcool","n":"Booty-Rosy Sans Alcool","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":8,"c":"cocktail","n":"Byzance","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":9,"c":"spritz","n":"Campari Spritz","m":"Build-Up","t":"3 min","d":"Facile"},
+  {"id":10,"c":"cocktail","n":"Chichen Itza","m":"Au Shaker","t":"6 min","d":"Difficile"},
+  {"id":11,"c":"sans-alcool","n":"Chtulhu","m":"Shaker","t":"5 min","d":"Facile"},
+  {"id":12,"c":"cocktail","n":"Crépuscule","m":"Shaker","t":"7 min","d":"Difficile"},
+  {"id":13,"c":"cocktail","n":"Crépuscule Fast Version","m":"Shaker","t":"5 min","d":"Intermédiaire"},
+  {"id":14,"c":"mule","n":"Dublin Mule","m":"Build-up","t":"3 min","d":"Facile"},
+  {"id":15,"c":"preparation","n":"Espuma Bailey's","m":"Au Syphon","t":"5 min","d":"Facile"},
+  {"id":16,"c":"preparation","n":"Espuma Cola","m":"Au Syphon","t":"5 min","d":"Facile"},
+  {"id":17,"c":"sans-alcool","n":"Exotique Naboo","m":"Build-up","t":"3 min","d":"Facile"},
+  {"id":18,"c":"sans-alcool","n":"Frappucinno Café","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":19,"c":"sans-alcool","n":"Frappucinno Choco","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":20,"c":"sans-alcool","n":"Freakshake","m":"Au Blender","t":"8 min","d":"Intermédiaire"},
+  {"id":21,"c":"cocktail","n":"Gamma Crush","m":"Shaker","t":"7 min","d":"Difficile"},
+  {"id":22,"c":"mule","n":"Guayakil Mule","m":"Build-up","t":"3 min","d":"Facile"},
+  {"id":23,"c":"spritz","n":"Hugo Spritz","m":"Build-Up","t":"3 min","d":"Facile"},
+  {"id":24,"c":"preparation","n":"Ice-Tea Maison","m":"Direct bouteille","t":"3 min","d":"Facile"},
+  {"id":25,"c":"cocktail","n":"Irish Coffee Eagle Style","m":"Build-up","t":"6 min","d":"Intermédiaire"},
+  {"id":26,"c":"cocktail","n":"Japan Arcanes","m":"Au Shaker","t":"4 min","d":"Facile"},
+  {"id":27,"c":"gin-tonic","n":"Jupiter","m":"Build-Up","t":"3 min","d":"Facile"},
+  {"id":28,"c":"negroni","n":"Kingston Negroni","m":"Verre à Mélange","t":"5 min","d":"Intermédiaire"},
+  {"id":29,"c":"sans-alcool","n":"Komodo","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":30,"c":"spritz","n":"Limoncello Spritz","m":"Build-Up","t":"3 min","d":"Facile"},
+  {"id":31,"c":"cocktail","n":"Maneki-Neko","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":32,"c":"sans-alcool","n":"Milkshake","m":"Au Blender","t":"5 min","d":"Facile"},
+  {"id":33,"c":"mojito","n":"Mojito Classique Golden Style","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":34,"c":"mojito","n":"Mojito Concombre","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":35,"c":"mojito","n":"Mojito Fruits Rouges","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":36,"c":"mojito","n":"Mojito Coco","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":37,"c":"mojito","n":"Mojito -Passion-","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":38,"c":"cocktail","n":"Mont Fuji","m":"Au Shaker","t":"8 min","d":"Difficile"},
+  {"id":39,"c":"cocktail","n":"Morpheus","m":"Verre à Mélange","t":"5 min","d":"Intermédiaire"},
+  {"id":40,"c":"mule","n":"Moscow Mule","m":"Build-up","t":"3 min","d":"Facile"},
+  {"id":41,"c":"negroni","n":"Negroni Sbagliato","m":"Build Up","t":"4 min","d":"Facile"},
+  {"id":42,"c":"sans-alcool","n":"Oasis Loko-Tropico","m":"Direct bouteille","t":"3 min","d":"Facile"},
+  {"id":43,"c":"cocktail","n":"Oni Zombi","m":"Au Blender Vit. Min.","t":"10 min","d":"Difficile"},
+  {"id":44,"c":"mule","n":"Oxford Mule","m":"Build-up","t":"3 min","d":"Facile"},
+  {"id":45,"c":"cocktail","n":"Paloma Loca","m":"Build Up","t":"4 min","d":"Facile"},
+  {"id":46,"c":"sans-alcool","n":"Parrot Pirate","m":"Au Shaker","t":"4 min","d":"Facile"},
+  {"id":47,"c":"spritz","n":"Passion Spritz","m":"Build-Up","t":"3 min","d":"Facile"},
+  {"id":48,"c":"cocktail","n":"Piranha Pool","m":"Au Shaker","t":"6 min","d":"Intermédiaire"},
+  {"id":49,"c":"negroni","n":"Rosita Negroni","m":"Verre à Mélange","t":"5 min","d":"Intermédiaire"},
+  {"id":50,"c":"gin-tonic","n":"Saturne","m":"Build-Up","t":"3 min","d":"Facile"},
+  {"id":51,"c":"cocktail","n":"Sgroppino","m":"Build-up","t":"4 min","d":"Facile"},
+  {"id":52,"c":"negroni","n":"Spicy Negroni","m":"Verre à Mélange","t":"5 min","d":"Intermédiaire"},
+  {"id":53,"c":"cocktail","n":"Sputnik","m":"Shaker","t":"6 min","d":"Intermédiaire"},
+  {"id":54,"c":"cocktail","n":"Sputnik Fast Version","m":"Shaker","t":"5 min","d":"Facile"},
+  {"id":55,"c":"cocktail","n":"Taj Mahal","m":"Au Shaker","t":"5 min","d":"Intermédiaire"},
+  {"id":56,"c":"mule","n":"Tiger of St-Q Mule","m":"Build-up","t":"3 min","d":"Facile"},
+  {"id":57,"c":"cocktail","n":"Vernazza","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":58,"c":"cocktail","n":"Yakusa Tiki Bomba","m":"Au Blender","t":"10 min","d":"Difficile"},
+  {"id":59,"c":"cocktail","n":"Zodiak","m":"Shaker","t":"6 min","d":"Intermédiaire"},
+  {"id":60,"c":"preparation","n":"Premix Crépuscule","m":"Au Blender","t":"10 min","d":"Facile"},
+  {"id":61,"c":"preparation","n":"Premix Sputnik","m":"Au Blender","t":"10 min","d":"Facile"},
+  {"id":62,"c":"preparation","n":"Préparation Limoncello","m":"Pichet doseur","t":"15 min","d":"Facile"},
+  {"id":63,"c":"preparation","n":"Préparation Liqueur Vanille","m":"Pichet doseur","t":"15 min","d":"Facile"},
+  {"id":64,"c":"preparation","n":"Solution Saline","m":"Balance","t":"2 min","d":"Facile"},
+  {"id":65,"c":"preparation","n":"Vin Chaud","m":"Pichet doseur","t":"10 min","d":"Facile"},
+  {"id":66,"c":"sirop","n":"Sirop Fuji","m":"Au Blender","t":"5 min","d":"Facile"},
+  {"id":67,"c":"sirop","n":"Sirop Komodo","m":"Au Blender","t":"3 min","d":"Facile"},
+  {"id":68,"c":"sirop","n":"Sirop Red-Velvet","m":"Au Blender","t":"3 min","d":"Facile"},
+  {"id":69,"c":"sirop","n":"Sirop Revenge","m":"Au Blender","t":"3 min","d":"Facile"},
+  {"id":70,"c":"sirop","n":"Sirop Zodiak","m":"Au Blender","t":"3 min","d":"Facile"},
+  {"id":71,"c":"gin-tonic","n":"Mercure","m":"Build-Up","t":"3 min","d":"Facile"},
+  {"id":72,"c":"cocktail","n":"Abrico-Co-Lada","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":73,"c":"cocktail","n":"After-Surf in Byron Bay","m":"Au Blender","t":"6 min","d":"Intermédiaire"},
+  {"id":74,"c":"cocktail","n":"Amaretto Sour -Golden Style-","m":"Au Shaker","t":"6 min","d":"Intermédiaire"},
+  {"id":75,"c":"negroni","n":"Américano -Golden Style-","m":"Au Verre à Mélange","t":"5 min","d":"Intermédiaire"},
+  {"id":76,"c":"cocktail","n":"Batida de Banana","m":"Au Blender","t":"6 min","d":"Facile"},
+  {"id":77,"c":"cocktail","n":"Bloody-Mary -Golden Style-","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":78,"c":"cocktail","n":"Bollywood-Jaïpur","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":79,"c":"cocktail","n":"Bons Baisers de Miss-Li","m":"Au Shaker","t":"6 min","d":"Difficile"},
+  {"id":80,"c":"sans-alcool","n":"Burning Ship","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":81,"c":"sans-alcool","n":"Café Frappé","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":82,"c":"cocktail","n":"Caïpirinha -Golden Style-","m":"Build Up","t":"4 min","d":"Facile"},
+  {"id":83,"c":"mule","n":"Caribbean Mule","m":"Build-up","t":"3 min","d":"Facile"},
+  {"id":84,"c":"sans-alcool","n":"Chocolat Frappé","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":85,"c":"sans-alcool","n":"Clepsydre Fantasy -Magic Orangina-","m":"Build-up","t":"3 min","d":"Facile"},
+  {"id":86,"c":"cocktail","n":"Cosmopolitan -Golden Style-","m":"Au Shaker","t":"5 min","d":"Intermédiaire"},
+  {"id":87,"c":"cocktail","n":"Cuba Libre -Golden Style-","m":"Build-up","t":"3 min","d":"Facile"},
+  {"id":88,"c":"cocktail","n":"Daïkiri -Golden Style-","m":"Au Shaker","t":"5 min","d":"Intermédiaire"},
+  {"id":89,"c":"cocktail","n":"Delphes la Mystique","m":"Au Blender","t":"8 min","d":"Intermédiaire"},
+  {"id":90,"c":"preparation","n":"Diamond Elephant -Préparation-","m":"Machine à Granité","t":"15 min","d":"Facile"},
+  {"id":91,"c":"cocktail","n":"Ecorce au Couteau à Pragues -Nutty Blood-","m":"Au Shaker","t":"5 min","d":"Intermédiaire"},
+  {"id":92,"c":"cocktail","n":"Erreur Botanique -Harry Pot-d'Fleur-","m":"Au Shaker","t":"6 min","d":"Intermédiaire"},
+  {"id":93,"c":"cocktail","n":"Escale à Canton","m":"Au Shaker","t":"5 min","d":"Intermédiaire"},
+  {"id":94,"c":"sans-alcool","n":"Exotique Island -Paradise Exotique-","m":"Build-up","t":"3 min","d":"Facile"},
+  {"id":95,"c":"cocktail","n":"Expresso Martini -Golden Style-","m":"Au Shaker","t":"5 min","d":"Intermédiaire"},
+  {"id":96,"c":"cocktail","n":"Feu de Forêt au Monteverde -Smoky Captain-","m":"Au Shaker","t":"7 min","d":"Difficile"},
+  {"id":97,"c":"sans-alcool","n":"Flibuste Fatale","m":"Au Shaker","t":"4 min","d":"Facile"},
+  {"id":98,"c":"mule","n":"French Mule","m":"Build-up","t":"3 min","d":"Facile"},
+  {"id":99,"c":"cocktail","n":"Full Fat New-York","m":"Au Shaker","t":"6 min","d":"Intermédiaire"},
+  {"id":100,"c":"cocktail","n":"Fureur de Viserion","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":101,"c":"cocktail","n":"Gandalf Ninja","m":"Au Shaker","t":"6 min","d":"Intermédiaire"},
+  {"id":102,"c":"cocktail","n":"Gin Fizz Silver -Golden Style-","m":"Au Shaker","t":"6 min","d":"Difficile"},
+  {"id":103,"c":"gin-tonic","n":"Gin Tonic -Le Botanique-","m":"Build-Up","t":"3 min","d":"Facile"},
+  {"id":104,"c":"gin-tonic","n":"Gin Tonic -Le Floral-","m":"Build-Up","t":"3 min","d":"Facile"},
+  {"id":105,"c":"gin-tonic","n":"Gin Tonic -L'Epicé-","m":"Build-Up","t":"3 min","d":"Facile"},
+  {"id":106,"c":"sans-alcool","n":"Golden Latte","m":"Build-up","t":"4 min","d":"Facile"},
+  {"id":107,"c":"cocktail","n":"Grasshopper -Golden Style-","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":108,"c":"preparation","n":"Hacienda Sangria -Préparation-","m":"Build Up","t":"20 min","d":"Facile"},
+  {"id":109,"c":"hot-drink","n":"Heavy Hot Drink -Dragon Ball Ch'ti-","m":"Build-up","t":"5 min","d":"Facile"},
+  {"id":110,"c":"hot-drink","n":"Heavy Hot Drink -Godzilla'r Bapapa-","m":"Build-up","t":"5 min","d":"Facile"},
+  {"id":111,"c":"hot-drink","n":"Heavy Hot Drink -Licorne Magique Light-","m":"Build-up","t":"5 min","d":"Facile"},
+  {"id":112,"c":"hot-drink","n":"Heavy Hot Drink -L'Odyssée d'Homer Simpson-","m":"Build-up","t":"5 min","d":"Facile"},
+  {"id":113,"c":"hot-drink","n":"Heavy Hot Drink -Mais Où Est Charlie-","m":"Build-up","t":"5 min","d":"Facile"},
+  {"id":114,"c":"hot-drink","n":"Heavy Hot Drink -Retour vers le Futur-","m":"Build-up","t":"5 min","d":"Facile"},
+  {"id":115,"c":"cocktail","n":"Hokitika Fireflies -Tonnerre Island-","m":"Build-up","t":"4 min","d":"Intermédiaire"},
+  {"id":116,"c":"cocktail","n":"I Am Sterdam -Tiger Spitfire-","m":"Au Pichet en Fer","t":"8 min","d":"Difficile"},
+  {"id":117,"c":"cocktail","n":"Irish Coffee Traditionnel","m":"Build-up","t":"6 min","d":"Intermédiaire"},
+  {"id":118,"c":"cocktail","n":"It's Hula Time Honey","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":119,"c":"cocktail","n":"Jardin Chinois à Pairi-Daiza","m":"Au Shaker","t":"5 min","d":"Intermédiaire"},
+  {"id":120,"c":"sans-alcool","n":"Jolly Roger","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":121,"c":"mojito","n":"Kimetsu No Yaïba","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":122,"c":"cocktail","n":"Long Island Ice Tea -Golden Style-","m":"Build-up","t":"5 min","d":"Intermédiaire"},
+  {"id":123,"c":"sans-alcool","n":"Lost Iceberg","m":"Build-up","t":"3 min","d":"Facile"},
+  {"id":124,"c":"cocktail","n":"Loulou's Trompette","m":"Build-Up","t":"4 min","d":"Facile"},
+  {"id":125,"c":"cocktail","n":"Maï-Taï -Golden Style-","m":"Au Shaker","t":"5 min","d":"Intermédiaire"},
+  {"id":126,"c":"cocktail","n":"Margarita -Golden Style-","m":"Au Shaker","t":"5 min","d":"Intermédiaire"},
+  {"id":127,"c":"cocktail","n":"Mauritius Sea -Scorpion- Ultimate Zombie","m":"Build-up","t":"6 min","d":"Difficile"},
+  {"id":128,"c":"mojito","n":"Mojito -Gingembre-","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":129,"c":"mojito","n":"Mojito -Lillet-Rosato-","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":130,"c":"mojito","n":"Mojito -Morangueiros-","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":131,"c":"mojito","n":"Mojito -Sureau-Concombre-","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":132,"c":"cocktail","n":"Monkey Treasure -Nana Nutty Colada-","m":"Au Blender","t":"6 min","d":"Facile"},
+  {"id":133,"c":"cocktail","n":"Ohlala -Mauresque-","m":"Au Shaker","t":"5 min","d":"Intermédiaire"},
+  {"id":134,"c":"cocktail","n":"Old Fashionned -Classic Golden Style-","m":"Au Verre à Mélange","t":"6 min","d":"Intermédiaire"},
+  {"id":135,"c":"cocktail","n":"Old Fashionned -Pink Pepper-","m":"Au Verre à Mélange","t":"6 min","d":"Intermédiaire"},
+  {"id":136,"c":"cocktail","n":"Oxford Bodleian Library","m":"Au Pichet en Fer","t":"10 min","d":"Difficile"},
+  {"id":137,"c":"cocktail","n":"Neige de l'Atlas","m":"Au Shaker","t":"6 min","d":"Intermédiaire"},
+  {"id":138,"c":"cocktail","n":"No Photo in Christiana","m":"Au Shaker","t":"6 min","d":"Intermédiaire"},
+  {"id":139,"c":"cocktail","n":"Nuit Noire -Dark Night-","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":140,"c":"cocktail","n":"Piggy Margarita","m":"Au Shaker","t":"6 min","d":"Difficile"},
+  {"id":141,"c":"cocktail","n":"Pimm's F..king Lemonade","m":"Build-Up","t":"4 min","d":"Facile"},
+  {"id":142,"c":"cocktail","n":"Pina-Colada -Golden Style-","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":143,"c":"cocktail","n":"Planteur -Golden Style-","m":"Build Up","t":"5 min","d":"Facile"},
+  {"id":144,"c":"cocktail","n":"Poison in Blarney Castle","m":"Au Shaker","t":"5 min","d":"Intermédiaire"},
+  {"id":145,"c":"sans-alcool","n":"Power Panda","m":"Au Shaker","t":"4 min","d":"Facile"},
+  {"id":146,"c":"cocktail","n":"Python de la Fournaise","m":"Flambage intégral devant client","t":"12 min","d":"Difficile"},
+  {"id":147,"c":"cocktail","n":"Reno Avion Crash","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":148,"c":"cocktail","n":"Rovinj Meteorite","m":"Au Shaker","t":"6 min","d":"Intermédiaire"},
+  {"id":149,"c":"sans-alcool","n":"Sabordage","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":150,"c":"sans-alcool","n":"Secret Cavern","m":"Au Shaker","t":"4 min","d":"Facile"},
+  {"id":151,"c":"sans-alcool","n":"Seven Seas","m":"Au Shaker","t":"5 min","d":"Intermédiaire"},
+  {"id":152,"c":"cocktail","n":"Sex on the Beach -Golden Style-","m":"Build-up","t":"3 min","d":"Facile"},
+  {"id":153,"c":"sans-alcool","n":"Spicy Parrot","m":"Build-Up","t":"3 min","d":"Facile"},
+  {"id":154,"c":"spritz","n":"Spritzer -Aperol Spritz N°3-","m":"Build-Up","t":"3 min","d":"Facile"},
+  {"id":155,"c":"spritz","n":"Spritzer -Campari Spritz-","m":"Build-Up","t":"3 min","d":"Facile"},
+  {"id":156,"c":"spritz","n":"Spritzer -Hugo Spritzer-","m":"Build-Up","t":"3 min","d":"Facile"},
+  {"id":157,"c":"cocktail","n":"Super Cancha","m":"Build Up","t":"4 min","d":"Facile"},
+  {"id":158,"c":"cocktail","n":"Tequila Sunrise -Golden Style-","m":"Build-up","t":"3 min","d":"Facile"},
+  {"id":159,"c":"mule","n":"Thaï-Thaï Mule","m":"Au Shaker","t":"5 min","d":"Intermédiaire"},
+  {"id":160,"c":"cocktail","n":"Ti-Punch -Golden Style-","m":"Build Up","t":"3 min","d":"Facile"},
+  {"id":161,"c":"cocktail","n":"Un Barco en el Retiro -Uluru Vulcano-","m":"Au Shaker","t":"5 min","d":"Intermédiaire"},
+  {"id":162,"c":"cocktail","n":"Una Matina in Vernazza","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":163,"c":"cocktail","n":"Vatnajokulll Terrora","m":"Au Blender","t":"10 min","d":"Difficile"},
+  {"id":164,"c":"cocktail","n":"Waterloo Sour","m":"Au Shaker","t":"6 min","d":"Intermédiaire"},
+  {"id":165,"c":"cocktail","n":"Whiskey Sour Orange Sanguine","m":"Au Shaker","t":"6 min","d":"Intermédiaire"},
+  {"id":166,"c":"cocktail","n":"White Russian -Golden Style-","m":"Au Shaker","t":"5 min","d":"Facile"},
+  {"id":167,"c":"cocktail","n":"Wombat Daïkiri","m":"Au Shaker","t":"6 min","d":"Intermédiaire"}
+];
+
+// ── CATEGORIES
+const CATS = {
+  cocktail:{label:"Cocktail",color:"#E8921A",bg:"#1A0E04",bd:"#3D200A"},
+  mojito:{label:"Mojito",color:"#2DAA6B",bg:"#041A0E",bd:"#0A3D20"},
+  spritz:{label:"Spritz",color:"#D4A017",bg:"#1A1504",bd:"#3D3008"},
+  mule:{label:"Mule",color:"#8B5CF6",bg:"#0E0518",bd:"#2A1050"},
+  negroni:{label:"Negroni",color:"#DC2626",bg:"#1A0404",bd:"#3D0A0A"},
+  "gin-tonic":{label:"Gin Tonic",color:"#3B82F6",bg:"#040F1A",bd:"#0A2040"},
+  "sans-alcool":{label:"Sans Alcool",color:"#10B981",bg:"#041A11",bd:"#0A3D25"},
+  preparation:{label:"Preparation",color:"#9CA3AF",bg:"#111",bd:"#2A2A2A"},
+  sirop:{label:"Sirop",color:"#EC4899",bg:"#1A0411",bd:"#3D0825"},
+  "hot-drink":{label:"Hot Drink",color:"#F97316",bg:"#1A0A04",bd:"#3D1808"},
+  punch:{label:"Punch",color:"#FBBF24",bg:"#1A1304",bd:"#3D2C08"}
+};
+const DIFFS = {Facile:"#2DAA6B",Intermediaire:"#E8921A",Difficile:"#DC2626"};
+
+// ── ROLES
+const ROLES = {
+  manager:{label:"Manager",icon:"🐯",color:"#C8921A",access:["home","fiches","closing","rh","planning"]},
+  responsable_salle:{label:"Resp. Salle",icon:"🪑",color:"#4A9EFF",access:["home","fiches","closing","planning"]},
+  responsable_cuisine:{label:"Resp. Cuisine",icon:"🍳",color:"#56C490",access:["home","fiches","closing","planning"]},
+  barman:{label:"Barman",icon:"🍸",color:"#C77DFF",access:["home","fiches","closing"]},
+  cuisinier:{label:"Cuisinier",icon:"🧑",color:"#F97316",access:["home","fiches","closing"]},
+  serveur:{label:"Serveur",icon:"🛎",color:"#F472B6",access:["home","closing"]}
+};
+
+// ── USERS
+const USERS0 = [
+  {id:"u1",name:"Florent",pin:"8419",role:"manager",           active:true,phone:"",email:"",hired:"",notes:""},
+  {id:"u2",name:"Florent",pin:"1111",role:"responsable_salle", active:true,phone:"",email:"",hired:"",notes:""},
+  {id:"u3",name:"Benjamin",pin:"2222",role:"responsable_salle",active:true,phone:"",email:"",hired:"",notes:""},
+  {id:"u4",name:"Mickael",pin:"3333",role:"responsable_salle", active:true,phone:"",email:"",hired:"",notes:""},
+  {id:"u5",name:"Roberto",pin:"4444",role:"responsable_salle", active:true,phone:"",email:"",hired:"",notes:""},
+  {id:"u6",name:"Thomas",pin:"5555",role:"responsable_salle",  active:true,phone:"",email:"",hired:"",notes:""},
+  {id:"u7",name:"Sana",pin:"6666",role:"responsable_cuisine",  active:true,phone:"",email:"",hired:"",notes:""},
+  {id:"u8",name:"David",pin:"7777",role:"responsable_cuisine", active:true,phone:"",email:"",hired:"",notes:""}
+];
+
+const TRAININGS = [
+  {id:"t1",label:"Hygiene HACCP",icon:"🧼"},{id:"t2",label:"Accueil client",icon:"😊"},
+  {id:"t3",label:"Fiches bar",icon:"🍸"},{id:"t4",label:"Fiches cuisine",icon:"🍳"},
+  {id:"t5",label:"Securite incendie",icon:"🔥"},{id:"t6",label:"Procedures caisse",icon:"💰"},
+  {id:"t7",label:"Allergenes",icon:"⚠️"},{id:"t8",label:"Fermeture",icon:"🔐"}
+];
+const DOC_TYPES = [
+  {id:"contrat",label:"Contrat de travail",icon:"📄"},
+  {id:"paie",label:"Fiche de paie",icon:"💰"},
+  {id:"attestation",label:"Attestation",icon:"📋"},
+  {id:"formation",label:"Attestation formation",icon:"🎓"},
+  {id:"dpae",label:"DPAE",icon:"🏛"},
+  {id:"mutuelle",label:"Mutuelle",icon:"🏥"},
+  {id:"autre",label:"Autre document",icon:"📎"}
+];
+
+const DAYS = ["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
+const SLOTS = ["Midi","Soir","Fermeture"];
+
+// ── CHECKLIST DATA
+const CL = {
+  salle: { id:"salle", title:"Fermeture Salle",
+    sections:[
+      {id:"s1",title:"🪟 Salle & Installation",items:[
+        {id:"s01",t:"Stores remontés",c:false},{id:"s02",t:"Baies vitrées fermées",c:false},
+        {id:"s03",t:"Tables droites",c:false},{id:"s04",t:"Chaises alignées",c:false},
+        {id:"s05",t:"Coussins remis en place",c:false},
+        {id:"s06",t:"Cartes repas + Cocktails + Boissons remises sur table",c:false},
+        {id:"s07",t:"Cartes brunch en place",c:false},{id:"s08",t:"Portes sous-bock remplis",c:false}
+      ]},
+      {id:"s2",title:"🍴 Mise en place du lendemain",items:[
+        {id:"s09",t:"Plein de couverts dans les tiroirs",c:false},
+        {id:"s10",t:"Consoles rangées et nettoyées",c:false},
+        {id:"s11",t:"Tabasco, Sauce Anglaise, Huile Piquante, Sel de Céleri et Moulins présents",c:false},
+        {id:"s12",t:"Cartes rangées dans les racks",c:false},
+        {id:"s13",t:"Carte de Visite et Autocollants disposés sur toutes les sibylles",c:false},
+        {id:"s14",t:"Choppes céramiques prêtes avec couverts et serviettes",c:false},
+        {id:"s15",t:"Serviettes, serviettes noires et sous-bocks en stock sur chaque console",c:false},
+        {id:"s16",t:"Cendriers propres et prêts",c:false},
+        {id:"s17",t:"Pots Ketchup et Mayonnaise rempotés sur toutes les consoles",c:false},
+        {id:"s18",t:"Pots à moutarde propres et rempotés",c:false},
+        {id:"s19",t:"Caraffes d'eau remplies console 201 et Terrasse",c:false}
+      ]},
+      {id:"s3",title:"🧼 Nettoyage Coin desserts",items:[
+        {id:"s20",t:"Vitrine pâtisserie nettoyée int/ext",c:false},
+        {id:"s21",t:"Desserts de la pâtissière filmés et datés",c:false},
+        {id:"s22",t:"Boîtes à gâteaux secs bien fermées",c:false},
+        {id:"s23",t:"Chocolatière nettoyée, vidée eau sale et remise en eau propre",c:false},
+        {id:"s24",t:"Machine à chantilly nettoyée",c:false},
+        {id:"s25",t:"Étagères coin glace nettoyées",c:false},
+        {id:"s26",t:"Micro-ondes nettoyé intérieur/extérieur et poignée",c:false},
+        {id:"s27",t:"Saupoudreuses Cacao et Sucre Glace nettoyées et rempotées",c:false},
+        {id:"s28",t:"Bacs à glace parés",c:false},
+        {id:"s29",t:"Choppes à glace rempotées dans le congélateur",c:false},
+        {id:"s30",t:"Feuilles de papier sulfurisé disposées sur les bacs à glace",c:false},
+        {id:"s31",t:"Façade et surface du congélateur à glace nettoyées",c:false},
+        {id:"s32",t:"Surfaces inox du coin dessert nettoyées",c:false}
+      ]},
+      {id:"s4",title:"🧽 Nettoyage Salle",items:[
+        {id:"s33",t:"Tables lavées",c:false},{id:"s34",t:"Assises chaise, banquettes et canapés nettoyées",c:false},
+        {id:"s35",t:"Vérifier la Zone 100",c:false},{id:"s36",t:"Vérifier la Zone 200-400",c:false},
+        {id:"s37",t:"Vérifier la Zone 500-600-700",c:false},
+        {id:"s38",t:"Vérifier les tables de l'étage, même si non ouvert",c:false},
+        {id:"s39",t:"Vérifier les Tables de Terrasse, même si vide",c:false},
+        {id:"s40",t:"Vérifier le nettoyage de toutes les consoles, étage compris",c:false},
+        {id:"s41",t:"Vérifier qu'aucun plateau ne traîne",c:false},
+        {id:"s42",t:"Tout le devant du bar et l'arrondi du bar propre",c:false},
+        {id:"s43",t:"Console du pain + coin café gourmand nettoyés",c:false},
+        {id:"s44",t:"Ecrans de Caisses propres",c:false},{id:"s45",t:"Ecrans des Spindroïds propres",c:false},
+        {id:"s46",t:"Aspirateur banquettes + sous coussins le Samedi",c:false},
+        {id:"s47",t:"Assises nettoyées au savon et eau claire le Samedi soir",c:false}
+      ]},
+      {id:"s5",title:"🍸 Check-List Bar",items:[
+        {id:"s48",t:"Plonge",c:false},{id:"s49",t:"Coin cocktail nettoyé",c:false},
+        {id:"s50",t:"Pompe à bière nettoyée",c:false},{id:"s51",t:"Machine à café nettoyée",c:false},
+        {id:"s52",t:"Pots eau bouillante pour buses",c:false},
+        {id:"s53",t:"Sirops spéciaux, Syphons, Ice-Tea et Loko-Tropiko refaits",c:false},
+        {id:"s54",t:"Portes des frigos nettoyées",c:false},{id:"s55",t:"Poubelles vidées",c:false},
+        {id:"s56",t:"Balayage du bar",c:false},{id:"s57",t:"Arrondi du bar 501 nettoyé",c:false},
+        {id:"s58",t:"Buses à chantilly nettoyées",c:false},{id:"s59",t:"Bouteilles remontées",c:false},
+        {id:"s60",t:"Cave alcool rangée",c:false},{id:"s61",t:"Cave bière / softs rangée",c:false},
+        {id:"s62",t:"Table lumineuse nettoyée",c:false},{id:"s63",t:"Lave-verre nettoyé et vidé",c:false},
+        {id:"s64",t:"Rempotage Gâteau café, Sucres, Chamallows et Serviettes noires",c:false}
+      ]},
+      {id:"s6",title:"🚻 Sanitaires",items:[
+        {id:"s65",t:"Lavabos nettoyés",c:false},{id:"s66",t:"Urinoirs nettoyés",c:false},
+        {id:"s67",t:"Cuvettes nettoyées",c:false},
+        {id:"s68",t:"Savon rempoté lavabo principal + handicapé",c:false},
+        {id:"s69",t:"Papier Toilette rempoté toilette principal + Handicapé",c:false},
+        {id:"s70",t:"Sent-bon fond d'urinoir à changer si nécessaire",c:false},
+        {id:"s71",t:"Poubelles des toilettes vidées",c:false}
+      ]},
+      {id:"s7",title:"🧺 Linge",items:[
+        {id:"s72",t:"Lavage linge sale du jour lancé (lavettes, torchons, tabliers)",c:false},
+        {id:"s73",t:"Nettoyage de la Poubelle à linge intérieur et extérieur",c:false}
+      ]},
+      {id:"s8",title:"🧹 Sol & Poubelles",items:[
+        {id:"s74",t:"Seaux à Papiers des consoles vidés",c:false},
+        {id:"s75",t:"Poubelles changées : Salle + Bar + Toilettes + Terrasse",c:false},
+        {id:"s76",t:"Sol du 1er étage balayé et lavé si occupé",c:false},
+        {id:"s77",t:"Terrasse balayée y compris sous les tables",c:false},
+        {id:"s78",t:"Verre cassé descendu en cave",c:false},
+        {id:"s79",t:"Poubelle jaune vidée",c:false},
+        {id:"s80",t:"Dessus des poubelles tonneaux propres",c:false},
+        {id:"s81",t:"Tapis de Sol des entrées brossés, lavés et raclés le Samedi soir",c:false}
+      ]},
+      {id:"s9",title:"💡 Fermeture Technique",items:[
+        {id:"s82",t:"Lampes 705 éteintes",c:false},{id:"s83",t:"Enseignes lumineuses 705 éteintes",c:false},
+        {id:"s84",t:"Cheminée éteinte",c:false},{id:"s85",t:"Lampes 505 éteintes",c:false},
+        {id:"s86",t:"Enseigne lumineuse coin dessert éteinte",c:false},
+        {id:"s87",t:"Enseignes des 100, 401 et toutes celles du bar éteintes",c:false},
+        {id:"s88",t:"Télévisions éteintes",c:false},{id:"s89",t:"Musique coupée",c:false},
+        {id:"s90",t:"Ordinateurs éteints",c:false},{id:"s91",t:"Enceintes éteintes",c:false},
+        {id:"s92",t:"Machine à café + Moulin éteints",c:false},
+        {id:"s93",t:"Lumière de la pâtissière éteinte",c:false}
+      ]},
+      {id:"s10",title:"💰 Comptes",items:[
+        {id:"s94",t:"PowerTicket mis dans la trousse rouge",c:true},
+        {id:"s95",t:"Validation des comptes",c:true},
+        {id:"s96",t:"Pointage des heures effectuées et vérifiées",c:true},
+        {id:"s97",t:"Caisse mise au coffre",c:true},
+        {id:"s98",t:"Tickets d'annulation mis au bureau",c:true}
+      ]},
+      {id:"s11",title:"🔐 Sécurité",items:[
+        {id:"s99",t:"Vérification de fermeture des 2 portes arrières",c:true},
+        {id:"s100",t:"Chaîne de sécurité mise",c:true},
+        {id:"s101",t:"Fermeture de la porte de la cave",c:true},
+        {id:"s102",t:"Fermeture de la cave alcool",c:true},
+        {id:"s103",t:"Porte de la réserve 1er étage fermée à double tour",c:true},
+        {id:"s104",t:"Vérification fermeture du gaz en cuisine",c:true},
+        {id:"s105",t:"Vérification des fours bien éteints en cuisine",c:true},
+        {id:"s106",t:"Vérification des friteuses bien éteintes en cuisine",c:true},
+        {id:"s107",t:"Tous les frigos de cuisine à 4°C",c:true},
+        {id:"s108",t:"Toutes les chambres froides négatives en température négative",c:true},
+        {id:"s109",t:"Vérification barres de sécurité fenêtres coulissantes",c:true},
+        {id:"s110",t:"Vérification qu'il n'y a plus personne dans le restaurant",c:true},
+        {id:"s111",t:"Bureau bien fermé",c:true},
+        {id:"s112",t:"Tiroirs responsables du bar bien fermés",c:true},
+        {id:"s113",t:"Fenêtres de l'étage bien fermées",c:true},
+        {id:"s114",t:"Mise en place de l'alarme",c:true}
+      ]}
+    ]},
+  cuisine: { id:"cuisine", title:"Fermeture Cuisine",
+    sections:[
+      {id:"c1",title:"🥬 Mise en Place du Lendemain",items:[
+        {id:"c01",t:"Réassort de base effectué",c:false},
+        {id:"c02",t:"Préparations nécessaires relancées ou signalées",c:false},
+        {id:"c03",t:"Bacs propres prêts pour le lendemain",c:false},
+        {id:"c04",t:"Étiquetage à jour",c:false},
+        {id:"c05",t:"Condiments et sauces rempotés",c:false}
+      ]},
+      {id:"c2",title:"🧼 Nettoyage Postes Cuisine",items:[
+        {id:"c06",t:"Poste froid nettoyé",c:false},{id:"c07",t:"Poste Pizza nettoyé",c:false},
+        {id:"c08",t:"Poste préparation nettoyé",c:false},
+        {id:"c09",t:"Plans de travail désinfectés",c:true},
+        {id:"c10",t:"Inox nettoyés",c:false},{id:"c11",t:"Poignées de portes propres",c:false},
+        {id:"c12",t:"Étagères propres",c:false},{id:"c13",t:"Bacs gastro propres et rangés",c:false},
+        {id:"c14",t:"Poste chaud nettoyé",c:false},{id:"c15",t:"Dessous de postes vérifiés propres",c:false}
+      ]},
+      {id:"c3",title:"🍳 Matériel de Cuisson",items:[
+        {id:"c16",t:"Fours nettoyés",c:false},{id:"c17",t:"Brûleurs nettoyés",c:false},
+        {id:"c18",t:"Plancha nettoyée",c:false},
+        {id:"c19",t:"Friteuses filtrées / nettoyées selon procédure",c:false},
+        {id:"c20",t:"Micro-ondes nettoyés",c:false}
+      ]},
+      {id:"c4",title:"🧊 Chambres Froides & Réserves",items:[
+        {id:"c21",t:"Chambre froide rangée",c:false},{id:"c22",t:"Chambre négative rangée",c:false},
+        {id:"c23",t:"Sol chambre froide propre",c:false},
+        {id:"c24",t:"Aucun carton en chambre froide ou en chambre négative",c:true},
+        {id:"c25",t:"Rotation des produits respectée",c:false},
+        {id:"c26",t:"Réserve sèche rangée",c:false},
+        {id:"c27",t:"Portes des réserves bien fermées",c:true}
+      ]},
+      {id:"c5",title:"🗑️ Sols & Poubelles",items:[
+        {id:"c28",t:"Poubelles vidées",c:false},{id:"c29",t:"Cartons évacués",c:false},
+        {id:"c30",t:"Sol lavé",c:false},{id:"c31",t:"Sol raclé",c:false},
+        {id:"c32",t:"Coins et dessous de meubles vérifiés",c:false},{id:"c33",t:"Siphons rincés",c:false}
+      ]},
+      {id:"c6",title:"🧽 Plonge & Vaisselle",items:[
+        {id:"c34",t:"Plonge nettoyée",c:false},{id:"c35",t:"Bac plonge vidé",c:false},
+        {id:"c36",t:"Machine de plonge nettoyée",c:false},{id:"c37",t:"Filtres de plonge nettoyés",c:false},
+        {id:"c38",t:"Vaisselle cuisine rangée",c:false},{id:"c39",t:"Ustensiles propres et rangés",c:false},
+        {id:"c40",t:"Couteaux nettoyés et rangés en sécurité",c:true}
+      ]},
+      {id:"c7",title:"📦 Comptage & Signalements",items:[
+        {id:"c41",t:"Ruptures signalées",c:false},{id:"c42",t:"Produits à recommander notés",c:false},
+        {id:"c43",t:"Anomalies matériel signalées",c:false},
+        {id:"c44",t:"Consignes pour l'équipe du lendemain transmises",c:false}
+      ]},
+      {id:"c8",title:"🌡️ Températures & Traçabilité",items:[
+        {id:"c45",t:"Températures des frigos relevées",c:true},
+        {id:"c46",t:"Températures des négatives relevées",c:true},
+        {id:"c47",t:"Relevés notés sur le support prévu",c:true},
+        {id:"c48",t:"Produits sensibles bien remis au froid",c:true},
+        {id:"c49",t:"DLC / dates vérifiées",c:true},
+        {id:"c50",t:"Préparations filmées et datées",c:true},
+        {id:"c51",t:"Aucune denrée non identifiée en chambre froide",c:true}
+      ]},
+      {id:"c9",title:"🔥 Extinction & Sécurité",items:[
+        {id:"c52",t:"Gaz coupé",c:true},{id:"c53",t:"Fours éteints",c:true},
+        {id:"c54",t:"Friteuses éteintes",c:true},{id:"c55",t:"Plancha et feux éteints",c:true},
+        {id:"c56",t:"Hotte arrêtée selon procédure",c:true},
+        {id:"c57",t:"Chambres froides fermées",c:true},{id:"c58",t:"Portes frigos bien fermées",c:true},
+        {id:"c59",t:"Aucun appareil dangereux laissé en marche",c:true}
+      ]},
+      {id:"c10",title:"🔐 Validation finale cuisine",items:[
+        {id:"c60",t:"Cuisine entièrement rangée",c:true},
+        {id:"c61",t:"Aucun produit sensible oublié dehors",c:true},
+        {id:"c62",t:"Aucun appareil en fonctionnement non autorisé",c:true},
+        {id:"c63",t:"Équipe sortie, cuisine vide",c:true},
+        {id:"c64",t:"Fermeture cuisine validée par le responsable",c:true}
+      ]}
+    ]}
+};
+
+// ── STORAGE
+function dbGet(k){
+  return new Promise(function(res){
+    try{var v=localStorage.getItem(k);res(v?JSON.parse(v):null);}
+    catch(e){res(null);}
+  });
+}
+function dbSet(k,v){
+  try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}
+  return Promise.resolve();
+}
+function mkWeek(){var w={};DAYS.forEach(function(d){w[d]={};SLOTS.forEach(function(s){w[d][s]=[];});});return w;}
+
+// ── CSS
+var CSS = "@keyframes gpCF{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(100vh) rotate(720deg)}}"
+  + "@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');"
+  + "*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}"
+  + "body{overscroll-behavior:none;background:#FDF6EC;font-family:Outfit,sans-serif}"
+  + ".cin{font-family:Cinzel,serif}"
+  + ".gp-card{background:#fff;border:2px solid #F0E0C0;border-radius:16px;overflow:hidden;box-shadow:0 2px 10px rgba(200,120,20,.07)}"
+  + ".gp-btn{background:linear-gradient(135deg,#C8821A,#F0A830);color:#fff;font-weight:800;border:none;cursor:pointer;border-radius:14px;font-family:Outfit,sans-serif;transition:all .15s;box-shadow:0 4px 12px rgba(200,120,20,.3)}"
+  + ".gp-btn:active{transform:scale(.96)} .gp-btn:disabled{opacity:.45;cursor:default}"
+  + ".gp-out{background:#fff;border:2px solid #E8C080;color:#A06018;cursor:pointer;border-radius:14px;font-family:Outfit,sans-serif;font-weight:600;transition:all .15s}"
+  + ".gp-out:active{transform:scale(.96)}"
+  + ".gp-inp{background:#FDF6EC;border:2px solid #E8C080;color:#3A2000;border-radius:12px;padding:10px 14px;font-size:14px;outline:none;width:100%;font-family:Outfit,sans-serif}"
+  + ".gp-inp:focus{border-color:#C8821A;background:#fff}"
+  + ".pk{width:74px;height:74px;border-radius:18px;background:#fff;border:2px solid #E8C080;color:#3A2000;font-size:24px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:Outfit,sans-serif;box-shadow:0 3px 10px rgba(200,120,20,.12);transition:all .12s}"
+  + ".pk:active{transform:scale(.86)}"
+  + ".gp-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:2px solid #F0D090;display:flex;justify-content:space-around;padding:8px 0 max(10px,env(safe-area-inset-bottom));z-index:100;box-shadow:0 -4px 20px rgba(200,120,20,.1)}"
+  + ".gp-tab{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;cursor:pointer;padding:5px 10px;min-width:48px;border-radius:12px}"
+  + ".gp-tab .ti{font-size:22px;transition:transform .2s} .gp-tab .tl{font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#C0A080;font-family:Outfit,sans-serif}"
+  + ".gp-tab.on{background:#FFF0D0} .gp-tab.on .tl{color:#C8821A} .gp-tab.on .ti{transform:scale(1.15)}"
+  + ".gp-ov{position:fixed;inset:0;background:rgba(60,30,0,.7);z-index:200;display:flex;align-items:flex-end;justify-content:center}"
+  + ".gp-sh{background:#fff;border-radius:22px 22px 0 0;width:100%;max-width:580px;padding:20px 16px;max-height:92vh;overflow-y:auto;box-shadow:0 -8px 40px rgba(200,120,20,.2)}"
+  + ".gp-row{display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1.5px solid #F5E8D0;cursor:pointer;background:#fff;transition:background .15s}"
+  + ".gp-row:last-child{border-bottom:none} .gp-row:active{background:#FFF8EE}"
+  + ".gp-row.crit-row{background:#FFF5F5}"
+  + ".gp-ck{width:32px;height:32px;border-radius:10px;border:3px solid #D4AA60;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s}"
+  + ".gp-ck.on{background:linear-gradient(135deg,#1A9A50,#30CC70);border-color:#1A9A50}"
+  + ".gp-ck.crit{border-color:#CC3030;background:#FFF0F0}"
+  + ".gp-sl{font-family:Cinzel,serif;font-size:10px;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:#6A4A20}"
+  + ".gp-bdg{display:inline-flex;align-items:center;padding:2px 9px;border-radius:50px;font-size:10px;font-weight:700}"
+  + ".gp-chip{display:inline-flex;align-items:center;gap:3px;padding:4px 10px;border-radius:50px;font-size:11px;font-weight:700;cursor:pointer;margin:2px}"
+  + ".gp-chip:active{transform:scale(.9)}"
+  + ".gp-trrow{display:flex;align-items:center;gap:10px;padding:11px 13px;background:#FDF6EC;border-radius:12px;border:2px solid #F0E0C0;cursor:pointer;margin-bottom:7px}"
+  + ".gp-trrow.done{background:#EDFBF2;border-color:#90DCA8}"
+  + ".gp-toast{position:fixed;bottom:74px;left:50%;transform:translateX(-50%);z-index:999;background:linear-gradient(135deg,#C8821A,#F0A830);color:#fff;padding:11px 22px;border-radius:50px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none;font-family:Outfit,sans-serif;box-shadow:0 6px 20px rgba(200,120,20,.4)}";
+
+// ── METRICS helper
+function secPct(cl, checks, secId){var sec=cl.sections.find(function(s){return s.id===secId;});if(!sec||!sec.items.length)return 0;return Math.round(sec.items.filter(function(i){return checks[i.id];}).length/sec.items.length*100);}
+function allPct(cl, checks){var items=cl.sections.reduce(function(a,s){return a.concat(s.items);},[]);if(!items.length)return 0;return Math.round(items.filter(function(i){return checks[i.id];}).length/items.length*100);}
+
+// ── APP
+function App() {
+  var [user,setUser]=useState(null);
+  var [users,setUsers]=useState(USERS0);
+  var [plan,setPlan]=useState(mkWeek);
+  var [toast,setToast]=useState("");
+  var [ready,setReady]=useState(false);
+  useEffect(function(){
+    dbGet("gp_users").then(function(u){if(u)setUsers(u);});
+    dbGet("gp_plan").then(function(p){if(p)setPlan(p);}).then(function(){setReady(true);});
+  },[]);
+  var saveUsers=useCallback(function(u){setUsers(u);dbSet("gp_users",u);},[]);
+  var savePlan=useCallback(function(p){setPlan(p);dbSet("gp_plan",p);},[]);
+  var notify=useCallback(function(msg){setToast(msg);setTimeout(function(){setToast("");},2500);},[]);
+  var can=useCallback(function(mod){if(!user)return false;var r=ROLES[user.role];return !!(r&&r.access.indexOf(mod)>-1);},[user]);
+  if(!ready)return(<div style={{minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",background:"#FDF6EC"}}><style>{CSS}</style><div style={{textAlign:"center"}}><img src={LOGO_WIDE} alt="Golden Pub" style={{width:240,objectFit:"contain"}} /><div style={{color:"#A06018",fontSize:12,marginTop:12}}>Chargement...</div></div></div>);
+  return(
+    <div style={{background:"#FDF6EC",minHeight:"100vh",maxWidth:600,margin:"0 auto",color:"#3A2000",fontFamily:"Outfit,sans-serif"}}>
+      <style>{CSS}</style>
+      {!user?<LoginPage users={users} onLogin={setUser}/>:<MainPage user={user} users={users} saveUsers={saveUsers} plan={plan} savePlan={savePlan} can={can} logout={function(){setUser(null);}} notify={notify}/>}
+      {toast&&<div className="gp-toast">{toast}</div>}
+    </div>
+  );
+}
+
+function LoginPage(props){
+  var users=props.users,onLogin=props.onLogin;
+  var [pin,setPin]=useState("");
+  var [err,setErr]=useState(false);
+  function tryPin(p){var u=users.find(function(x){return x.pin===p&&x.active;});if(u){onLogin(u);}else{setErr(true);setPin("");if(navigator.vibrate)navigator.vibrate([80,40,80]);setTimeout(function(){setErr(false);},900);}}
+  function press(v){if(v==="del"){setPin(function(p){return p.slice(0,-1);});return;}var np=pin+v;setPin(np);if(np.length>=4){var p2=np;setPin("");setTimeout(function(){tryPin(p2);},60);}}
+  return(
+    <div style={{minHeight:"100vh",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:28,background:"linear-gradient(180deg,#FFF8EE 0%,#FDF0DC 100%)"}}>
+      <div style={{textAlign:"center",marginBottom:36}}>
+        <img src={LOGO_WIDE} alt="The Famous Golden Pub" style={{width:"100%",maxWidth:300,objectFit:"contain",filter:"drop-shadow(0 4px 16px rgba(200,120,20,.25))"}} />
+        <div style={{fontSize:10,letterSpacing:".2em",textTransform:"uppercase",color:"#C0A060",marginTop:8,fontWeight:600}}>Espace Equipe</div>
+      </div>
+      <div style={{display:"flex",gap:10,marginBottom:18}}>
+        {[0,1,2,3].map(function(i){return(<div key={i} style={{width:10,height:10,borderRadius:"50%",transition:"all .15s",background:err?"#DC2626":pin.length>i?"#C8821A":"#E0C080",transform:(err||pin.length>i)?"scale(1.3)":"scale(1)"}}/>);})}
+      </div>
+      {err?<div style={{color:"#DC2626",fontSize:12,marginBottom:10,fontWeight:600}}>Code incorrect</div>:<div style={{height:18,marginBottom:10}}/>}
+      <div style={{display:"grid",gridTemplateColumns:"repeat(3,74px)",gap:10}}>
+        {["1","2","3","4","5","6","7","8","9","del","0","ok"].map(function(v){return(<button key={v} className="pk" style={v==="ok"?{background:"linear-gradient(135deg,#C8821A,#F0A830)",color:"#fff",border:"none",fontSize:18,fontWeight:800}:{}} onClick={function(){press(v);}}>{v==="del"?"←":v==="ok"?"✓":v}</button>);})}
+      </div>
+      <div style={{marginTop:28,fontSize:11,color:"#B09060",textAlign:"center",lineHeight:1.9}}>Entrez votre code PIN<br/><span style={{color:"#C8821A",fontWeight:700}}>Florent (gerant) : 8419</span></div>
+    </div>
+  );
+}
+
+function MainPage(props){
+  var user=props.user,users=props.users,saveUsers=props.saveUsers,plan=props.plan,savePlan=props.savePlan,can=props.can,logout=props.logout,notify=props.notify;
+  var [tab,setTab]=useState("home");
+  var role=ROLES[user.role];
+  var allTabs=[{id:"home",icon:"🏠",label:"Accueil"},{id:"fiches",icon:"🍸",label:"Fiches"},{id:"closing",icon:"✅",label:"Closing"},{id:"rh",icon:"👤",label:"RH"},{id:"planning",icon:"📅",label:"Planning"}];
+  var tabs=allTabs.filter(function(t){return t.id==="home"||can(t.id);});
+  return(
+    <div style={{paddingBottom:80}}>
+      <div style={{background:"#fff",borderBottom:"2px solid #F0D090",padding:"10px 14px",position:"sticky",top:0,zIndex:50,display:"flex",alignItems:"center",justifyContent:"space-between",boxShadow:"0 2px 10px rgba(200,120,20,.08)"}}>
+        <div style={{display:"flex",alignItems:"center",gap:10}}>
+          <img src={LOGO_ROUND} alt="" style={{width:36,height:36,objectFit:"contain"}} />
+          <div><div className="cin" style={{fontSize:12,color:"#C8821A",fontWeight:700}}>Golden Pub</div><div style={{fontSize:10,color:"#A06018",marginTop:1}}>{role.icon} {user.name}</div></div>
+        </div>
+        <button className="gp-out" style={{fontSize:11,padding:"6px 12px"}} onClick={logout}>Quitter</button>
+      </div>
+      <div style={{padding:"14px 14px"}}>
+        {tab==="home"    &&<HomeTab    user={user} can={can} setTab={setTab}/>}
+        {tab==="fiches"  &&<FichesTab  notify={notify}/>}
+        {tab==="closing" &&<ClosingTab user={user} notify={notify}/>}
+        {tab==="rh"      &&<RHTab      user={user} users={users} saveUsers={saveUsers} notify={notify}/>}
+        {tab==="planning"&&<PlanningTab users={users} plan={plan} savePlan={savePlan} notify={notify}/>}
+      </div>
+      <div className="gp-nav">
+        {tabs.map(function(t){return(<button key={t.id} className={tab===t.id?"gp-tab on":"gp-tab"} onClick={function(){setTab(t.id);}}><span className="ti">{t.icon}</span><span className="tl">{t.label}</span></button>);})}
+      </div>
+    </div>
+  );
+}
+
+function HomeTab(props){
+  var user=props.user,can=props.can,setTab=props.setTab;
+  var h=new Date().getHours();
+  var greet=h<12?"Bonjour":h<18?"Bon apres-midi":"Bonsoir";
+  var today=new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+  var role=ROLES[user.role];
+  var mods=[{id:"fiches",icon:"🍸",label:"Fiches Bar",sub:RL.length+" recettes",color:"#C8821A"},{id:"closing",icon:"✅",label:"Fermeture",sub:"Salle & Cuisine",color:"#2DAA6B"},{id:"rh",icon:"👤",label:"Dossiers RH",sub:"Equipe & documents",color:"#8B5CF6"},{id:"planning",icon:"📅",label:"Planning",sub:"Planning semaine",color:"#3B82F6"}].filter(function(m){return can(m.id);});
+  return(
+    <div>
+      <div style={{marginBottom:22}}>
+        <div style={{fontSize:11,color:"#A06018",textTransform:"capitalize",marginBottom:5}}>{today}</div>
+        <div className="cin" style={{fontSize:20,fontWeight:700,color:"#A08060",lineHeight:1}}>{greet},</div>
+        <div className="cin" style={{fontSize:26,fontWeight:900,color:"#C8821A",lineHeight:1.1,marginTop:2}}>{user.name} {role.icon}</div>
+      </div>
+      <div style={{display:"flex",flexDirection:"column",gap:10}}>
+        {mods.map(function(m,i){
+          return (
+            <div key={i} className="gp-card" style={{cursor:"pointer",marginBottom:10}} onClick={function(){setTab(m.id);}}>
+              <div style={{display:"flex",alignItems:"center",gap:13,padding:"14px 15px"}}>
+                <div style={{width:46,height:46,borderRadius:12,background:m.color+"18",display:"flex",alignItems:"center",justifyContent:"center",fontSize:22,flexShrink:0}}>{m.icon}</div>
+                <div style={{flex:1}}>
+                  <div style={{fontSize:15,fontWeight:700,color:"#3A2000"}}>{m.label}</div>
+                  <div style={{fontSize:11,color:"#A06018",marginTop:2}}>{m.sub}</div>
+                </div>
+                <span style={{color:"#D0A060",fontSize:20}}>&#8250;</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function FichesTab(props){
+  var notify=props.notify;
+  var [q,setQ]=useState("");
+  var [cat,setCat]=useState("all");
+  var [diff,setDiff]=useState("all");
+  var [sel,setSel]=useState(null);
+  var list=useMemo(function(){return RL.filter(function(r){return(cat==="all"||r.c===cat)&&(diff==="all"||r.d===diff)&&r.n.toLowerCase().indexOf(q.toLowerCase())>-1;});},[ q,cat,diff]);
+  return(
+    <div>
+      <div style={{marginBottom:12}}><div className="cin" style={{fontSize:17,fontWeight:700,color:"#3A2000"}}>Fiches Bar 🍸</div><div style={{fontSize:11,color:"#A06018",marginTop:2}}>{list.length} / {RL.length} recettes</div></div>
+      <input className="gp-inp" placeholder="Rechercher..." value={q} onChange={function(e){setQ(e.target.value);}} style={{marginBottom:8}}/>
+      <div style={{display:"flex",gap:5,marginBottom:8}}>
+        {[["all","Toutes",""],["Facile","Facile","#2DAA6B"],["Intermediaire","Moyen","#E8921A"],["Difficile","Expert","#DC2626"]].map(function(a){return(<button key={a[0]} className={diff===a[0]?"gp-btn":"gp-out"} style={{flex:1,fontSize:10,padding:"6px 0",color:diff!==a[0]&&a[2]?a[2]:undefined}} onClick={function(){setDiff(a[0]);}}>{a[1]}</button>);})}
+      </div>
+      <div style={{display:"flex",gap:5,overflowX:"auto",paddingBottom:6,marginBottom:10}}>
+        <button className={cat==="all"?"gp-btn":"gp-out"} style={{fontSize:10,padding:"4px 10px",flexShrink:0}} onClick={function(){setCat("all");}}>Toutes</button>
+        {Object.keys(CATS).map(function(k){var v=CATS[k];return(<button key={k} className="gp-out" style={{fontSize:10,padding:"4px 10px",flexShrink:0,background:cat===k?v.bg:undefined,borderColor:cat===k?v.color:undefined,color:cat===k?v.color:undefined}} onClick={function(){setCat(cat===k?"all":k);}}>{v.label}</button>);})}
+      </div>
+      <div style={{display:"flex",flexDirection:"column",gap:6}}>
+        {list.map(function(r){
+          var ct=CATS[r.c]||{label:r.c,color:"#9A7A58",bg:"#FDF6EC",bd:"#E0C080"};
+          var dc=DIFFS[r.d]||"#9A7A58";
+          return (
+            <div key={r.id} className="gp-card" style={{cursor:"pointer",padding:"11px 13px",display:"flex",alignItems:"center",gap:10,marginBottom:6}} onClick={function(){setSel(r);}}>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:14,fontWeight:700,color:"#3A2000",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{r.n}</div>
+                <div style={{fontSize:11,color:"#A06018",marginTop:1}}>{r.m} &middot; {r.t}</div>
+              </div>
+              <div style={{display:"flex",gap:4,flexShrink:0}}>
+                <span className="gp-bdg" style={{background:ct.bg,border:"1px solid "+ct.bd,color:ct.color}}>{ct.label}</span>
+                <span style={{fontSize:10,fontWeight:700,color:dc,background:dc+"18",padding:"2px 6px",borderRadius:50}}>{r.d}</span>
+              </div>
+            </div>
+          );
+        })}
+        {list.length===0&&<div style={{textAlign:"center",padding:"24px 0",color:"#C0A080"}}>Aucune recette</div>}
+      </div>
+      {sel&&<RecipeModal r={sel} onClose={function(){setSel(null);}}/>}
+    </div>
+  );
+}
+
+function RecipeModal(props){
+  var r=props.r,onClose=props.onClose;
+  var [full,setFull]=useState(null);
+  var [loading,setLoading]=useState(true);
+  var ct=CATS[r.c]||{label:r.c,color:"#9A7A58",bg:"#FDF6EC",bd:"#E0C080"};
+  var dc=DIFFS[r.d]||"#9A7A58";
+  useEffect(function(){
+    dbGet("rfd_"+r.id).then(function(cached){
+      if(cached){setFull(cached);setLoading(false);return;}
+      var recipePayload=JSON.stringify({
+        model:"claude-sonnet-4-20250514",
+        max_tokens:800,
+        system:"Reponds uniquement en JSON sans markdown. Format: {g:string,i:[[nom,dose],...],s:[string,...],a:[string,...],note:string}",
+        messages:[{role:"user",content:"Fiche cocktail: "+r.n+" | Methode: "+r.m+" | Temps: "+r.t+" | Difficulte: "+r.d}]
+      });
+      fetch("https://api.anthropic.com/v1/messages",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:recipePayload
+      })
+      .then(function(res){return res.json();})
+      .then(function(data){
+        var txt=(data.content&&data.content[0]&&data.content[0].text)||"{}";
+        var s=txt.indexOf("{"),e=txt.lastIndexOf("}")+1;
+        if(s>-1&&e>s){
+          try{var p=JSON.parse(txt.slice(s,e));dbSet("rfd_"+r.id,p);setFull(p);}
+          catch(ex){}
+        }
+        setLoading(false);
+      })
+      .catch(function(){setLoading(false);});
+    });
+  },[r.id]);
+  return(
+    <div className="gp-ov" onClick={onClose}>
+      <div className="gp-sh" onClick={function(e){e.stopPropagation();}}>
+        <div style={{width:30,height:3,background:"#E0C080",borderRadius:3,margin:"0 auto 14px"}}/>
+        <div style={{display:"flex",gap:6,marginBottom:8}}><span className="gp-bdg" style={{background:ct.bg,border:"1px solid "+ct.bd,color:ct.color}}>{ct.label}</span><span className="gp-bdg" style={{background:dc+"18",color:dc,border:"1px solid "+dc+"44"}}>{r.d}</span></div>
+        <div className="cin" style={{fontSize:18,fontWeight:700,color:"#3A2000",marginBottom:8,lineHeight:1.2}}>{r.n}</div>
+        <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:12}}>
+          <span style={{background:"#FDF6EC",border:"1px solid #E0C080",borderRadius:7,padding:"3px 8px",fontSize:11,color:"#8B5E1A"}}>
+            🍸 {r.m}
+          </span>
+          <span style={{background:"#FDF6EC",border:"1px solid #E0C080",borderRadius:7,padding:"3px 8px",fontSize:11,color:"#8B5E1A"}}>
+            &#9201; {r.t}
+          </span>
+          {full&&full.g&&(
+            <span style={{background:"#FDF6EC",border:"1px solid #E0C080",borderRadius:7,padding:"3px 8px",fontSize:11,color:"#8B5E1A"}}>
+              &#127759; {full.g}
+            </span>
+          )}
+        </div>
+        {loading&&<div style={{textAlign:"center",padding:"24px 0",color:"#B07820"}}>Chargement de la fiche...</div>}
+        {full&&!loading&&(<div>
+          <div style={{height:1,background:"#F0D890",marginBottom:12}}/>
+          <div className="gp-sl" style={{marginBottom:7}}>Ingredients</div>
+          <div style={{background:"#FDF6EC",borderRadius:10,overflow:"hidden",border:"1px solid #E8D090",marginBottom:14}}>
+            {(full.i||[]).map(function(ing,i){return(<div key={i} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"8px 12px",background:i%2===0?"transparent":"rgba(200,146,26,.03)",borderBottom:i<(full.i||[]).length-1?"1px solid #F0E0C0":"none"}}><span style={{fontSize:13,color:"#6B4A10"}}>{ing[0]}</span><span style={{fontSize:13,fontWeight:700,color:"#C8821A",background:"#FFF3D0",padding:"1px 8px",borderRadius:50}}>{ing[1]}</span></div>);})}
+          </div>
+          <div className="gp-sl" style={{marginBottom:7}}>Preparation</div>
+          {(full.s||[]).map(function(step,i){return(<div key={i} style={{display:"flex",gap:10,alignItems:"flex-start",marginBottom:8}}><div style={{width:22,height:22,borderRadius:6,flexShrink:0,background:"linear-gradient(135deg,#C8821A,#F0A830)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:11,fontWeight:800,color:"#fff"}}>{i+1}</div><p style={{fontSize:13,lineHeight:1.6,color:"#6B4A10",paddingTop:2}}>{step}</p></div>);})}
+          {full.note&&(<div style={{background:"#FFF8EE",border:"1.5px solid #F0D890",borderRadius:10,padding:"10px 12px",marginTop:8,marginBottom:10}}><div className="gp-sl" style={{marginBottom:4}}>Note</div><p style={{fontSize:12,color:"#8B5E1A",fontStyle:"italic",lineHeight:1.5}}>{full.note}</p></div>)}
+          {full.a&&full.a.length>0&&(<div style={{marginBottom:10}}><div className="gp-sl" style={{marginBottom:6}}>Allergenes</div>{full.a.map(function(a){return(<span key={a} className="gp-bdg" style={{background:"#FFF0F0",border:"1px solid #F5C0C0",color:"#CC3030",marginRight:4}}>&#9888; {a}</span>);})}</div>)}
+        </div>)}
+        <button className="gp-btn" style={{width:"100%",padding:12,fontSize:13,marginTop:10}} onClick={onClose}>Fermer</button>
+      </div>
+    </div>
+  );
+}
+
+function ClosingTab(props){
+  var user=props.user,notify=props.notify;
+  var [type,setType]=useState("salle");
+  var [checks,setChecks]=useState({});
+  var [openSecs,setOpenSecs]=useState({s1:true,c1:true,s11:true,c9:true,c10:true});
+  var [busy,setBusy]=useState(false);
+  var [geo,setGeo]=useState("");
+  var [hist,setHist]=useState([]);
+  var [showHist,setShowHist]=useState(false);
+  var cl=CL[type];
+  var dk=new Date().toISOString().slice(0,10);
+  useEffect(function(){dbGet("ck_"+type+"_"+dk).then(function(s){if(s)setChecks(s);else setChecks({});});dbGet("ck_"+type+"_h").then(function(h){setHist(h||[]);});},[type]);
+  function ckToggle(id){var n=Object.assign({},checks);n[id]=!n[id];setChecks(n);dbSet("ck_"+type+"_"+dk,n);if(navigator.vibrate)navigator.vibrate(20);}
+  function toggleSec(id){setOpenSecs(function(p){var n=Object.assign({},p);n[id]=!n[id];return n;});}
+  function toggleAll(){var next={};cl.sections.forEach(function(s){next[s.id]=!Object.keys(openSecs).every(function(k){return openSecs[k];});});setOpenSecs(next);}
+  function resetChecks(){if(!window.confirm("Reinitialiser la checklist ?"))return;setChecks({});dbSet("ck_"+type+"_"+dk,{});notify("Checklist reinitialisee");}
+  var allItems=cl.sections.reduce(function(a,s){return a.concat(s.items);},[]);
+  var done=allItems.filter(function(i){return checks[i.id];}).length;
+  var total=allItems.length;
+  var pct=Math.round(done/total*100);
+  var crits=allItems.filter(function(i){return i.c&&!checks[i.id];});
+  var barBg=pct===100?"linear-gradient(90deg,#1A8A40,#2DAA6B)":"linear-gradient(90deg,#C8821A,#F0A830)";
+  var allOpen=Object.keys(openSecs).every(function(k){return openSecs[k];});
+  function validate(){
+    if(crits.length>0){notify("⚠️ "+crits.length+" critique(s) non coches");return;}
+    if(!navigator.geolocation){notify("GPS non disponible sur cet appareil");return;}
+    setBusy(true);setGeo("📍 Localisation en cours...");
+    navigator.geolocation.getCurrentPosition(
+      function(pos){
+        setBusy(false);
+        var dist=Math.round(haversine(SITE_LAT,SITE_LON,pos.coords.latitude,pos.coords.longitude));
+        var gstr=pos.coords.latitude.toFixed(5)+","+pos.coords.longitude.toFixed(5);
+        if(dist>SITE_RADIUS){setGeo("⛔ Hors zone ("+dist+"m du Golden Pub)");notify("⛔ Validation refusee - vous etes a "+dist+"m du Golden Pub");return;}
+        setGeo("✅ Sur site ("+dist+"m)");
+        var entry={date:new Date().toLocaleString("fr-FR"),user:user.name,type:type,done:done,total:total,pct:pct,geo:gstr,dist:dist};
+        var nh=[entry].concat(hist).slice(0,40);
+        dbSet("ck_"+type+"_h",nh);setHist(nh);
+        if(pct===100){
+          boom();
+          var subj=encodeURIComponent("Fermeture "+type+" 100% - "+new Date().toLocaleDateString("fr-FR"));
+          var body=encodeURIComponent("Bonsoir Florent,\n\nFermeture "+type+" validee a 100% par "+user.name+".\nDate: "+new Date().toLocaleString("fr-FR")+"\nScore: "+done+"/"+total+"\nGPS: "+dist+"m du Golden Pub\n\n-- App Golden Pub");
+          window.open("mailto:legoldenpub@gmail.com?subject="+subj+"&body="+body);
+        }
+        notify(pct===100?"🎉 Fermeture 100% ! Email ouvert":"✅ Valide sur site - "+pct+"%");
+      },
+      function(){setBusy(false);setGeo("⚠️ GPS indisponible");notify("Impossible d'obtenir la position GPS");},
+      {enableHighAccuracy:true,timeout:12000,maximumAge:0}
+    );
+  }
+  function exportCSV(){
+    if(!hist.length){notify("Aucun historique");return;}
+    var rows=[["Date","Responsable","Type","Taches","Total","Pct","GPS","Distance"]];
+    hist.forEach(function(h){
+      rows.push([h.date,h.user,h.type,h.done,h.total,h.pct+"%",h.geo,h.dist||""]);
+    });
+    var csv=rows.map(function(r){return r.join(";");}).join("\n");
+    var url=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+    var a=document.createElement("a");
+    a.href=url;
+    a.download="fermeture_"+type+"_historique.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+    notify("Export OK");
+  }
+  function exportMonth(){
+    if(!hist.length){notify("Aucune donnee ce mois");return;}
+    var now=new Date();
+    var m=String(now.getMonth()+1).padStart(2,"0");
+    var y=String(now.getFullYear());
+    var filtered=hist.filter(function(h){
+      var p=String(h.date).split("/");
+      return p.length===3&&p[1]===m&&p[2]===y;
+    });
+    if(!filtered.length){notify("Aucune donnee ce mois");return;}
+    var rows=[["Date","Responsable","Type","Taches","Total","Pct","GPS"]];
+    filtered.forEach(function(h){rows.push([h.date,h.user,h.type,h.done,h.total,h.pct+"%",h.geo]);});
+    var csv=rows.map(function(r){return r.join(";");}).join("\n");
+    var url=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+    var a=document.createElement("a");
+    a.href=url;
+    a.download="fermeture_"+type+"_mois.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+    notify("Mois exporte");
+  }
+  var metrics=type==="salle"?[{l:"Global",v:allPct(cl,checks)},{l:"Securite",v:secPct(cl,checks,"s11")},{l:"Bar",v:secPct(cl,checks,"s5")},{l:"Salle",v:secPct(cl,checks,"s4")}]:[{l:"Global",v:allPct(cl,checks)},{l:"Plonge",v:secPct(cl,checks,"c6")},{l:"Cuisson",v:secPct(cl,checks,"c3")},{l:"Froid",v:secPct(cl,checks,"c4")}];
+  var geoOnSite=geo.startsWith("✅");
+  var geoBlocked=geo.startsWith("⛔");
+  return(
+    <div>
+      <div className="cin" style={{fontSize:17,fontWeight:700,color:"#3A2000",marginBottom:12}}>Fermeture ✅</div>
+      <div style={{display:"flex",gap:8,marginBottom:14}}>
+        {[["salle","🪑 Salle"],["cuisine","🍳 Cuisine"]].map(function(a){return(<button key={a[0]} className={type===a[0]?"gp-btn":"gp-out"} style={{flex:1,padding:"10px 0",fontSize:13}} onClick={function(){setType(a[0]);setChecks({});setGeo("");}}>{a[1]}</button>);})}
+      </div>
+      <div style={{marginBottom:12}}>
+        <div style={{display:"flex",gap:7,flexWrap:"wrap",marginBottom:8}}>
+          <span style={{padding:"6px 13px",borderRadius:50,fontSize:11,fontWeight:700,background:geoOnSite?"#EDFBF2":geoBlocked?"#FFF0F0":"#FFF3D0",color:geoOnSite?"#1A8A40":geoBlocked?"#CC3030":"#8B5E1A",border:"1.5px solid "+(geoOnSite?"#90DCA8":geoBlocked?"#F5B8A0":"#EDD9A0")}}>
+            {geoOnSite?"✅ Sur site":geoBlocked?"⛔ Hors zone":"📍 Geoloc non validee"}
+          </span>
+          <span style={{padding:"6px 13px",borderRadius:50,fontSize:11,fontWeight:700,background:"#FFF3D0",color:"#8B5E1A",border:"1.5px solid #EDD9A0"}}>Historique + export actives</span>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:6,marginBottom:10}}>
+          {metrics.map(function(m){return(<div key={m.l} style={{border:"1.5px solid #EDD9A0",borderRadius:12,padding:"7px 8px",background:"#FFFBF0"}}><div style={{fontSize:9,color:"#A07030",marginBottom:2}}>{m.l}</div><div style={{fontSize:16,fontWeight:800,color:m.v===100?"#1A8A40":"#3A2000"}}>{m.v}%</div></div>);} )}
+        </div>
+        <div style={{background:"#FFFBF0",border:"1.5px solid #EDD9A0",borderRadius:14,padding:"12px 14px"}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:7}}>
+            <span className="cin" style={{fontSize:11,fontWeight:700,color:"#8B5E1A",textTransform:"uppercase",letterSpacing:".06em"}}>{cl.title}</span>
+            <span style={{fontSize:13,fontWeight:800,color:pct===100?"#1A8A40":"#C8821A"}}>{done}/{total}</span>
+          </div>
+          <div style={{height:8,background:"#F0D8A0",borderRadius:8,overflow:"hidden"}}>
+            <div style={{height:"100%",width:pct+"%",borderRadius:8,transition:"width .4s ease",background:barBg}}/>
+          </div>
+          {geo&&<div style={{fontSize:11,color:geoBlocked?"#CC3030":geoOnSite?"#1A8A40":"#8B5E1A",marginTop:5,fontWeight:600}}>{geo}</div>}
+          {crits.length>0&&<div style={{fontSize:11,color:"#CC3030",marginTop:3,fontWeight:700}}>⚠ {crits.length} critique(s) non coches</div>}
+        </div>
+      </div>
+      {cl.sections.map(function(sec){
+        var sd=sec.items.filter(function(i){return checks[i.id];}).length;
+        var isOpen=!!openSecs[sec.id];
+        var isDone=sd===sec.items.length&&sec.items.length>0;
+        return(
+          <div key={sec.id} style={{marginBottom:10,borderRadius:18,overflow:"hidden",border:"1.5px solid "+(isDone?"#B8DFC0":"#EDD9A0"),background:isDone?"#F0FAF3":"#FFFBF0",boxShadow:"0 2px 8px rgba(180,130,20,.07)"}}>
+            <button style={{width:"100%",display:"flex",alignItems:"center",justifyContent:"space-between",padding:"14px 16px",background:"none",border:"none",cursor:"pointer",borderBottom:isOpen?"1.5px solid #F0D8A8":"none"}} onClick={function(){toggleSec(sec.id);}}>
+              <span style={{fontSize:15,fontWeight:800,color:"#8B5E1A",letterSpacing:".05em",textTransform:"uppercase",fontFamily:"Outfit,sans-serif",textAlign:"left",flex:1}}>{sec.title}</span>
+              <div style={{display:"flex",alignItems:"center",gap:8,flexShrink:0}}>
+                <span style={{fontSize:13,fontWeight:700,color:"#B07820",background:"#FFF3D0",padding:"2px 10px",borderRadius:50}}>{sd}/{sec.items.length}</span>
+                <span style={{color:"#B07820",fontSize:16,fontWeight:700}}>{isOpen?"▲":"▼"}</span>
+              </div>
+            </button>
+            {isOpen&&sec.items.map(function(item){
+              var chk=!!checks[item.id];
+              var isCrit=item.c&&!chk;
+              return(
+                <div key={item.id} className={"gp-row"+(isCrit?" crit-row":"")} onClick={function(){ckToggle(item.id);}}>
+                  <div className={"gp-ck"+(chk?" on":"")+(isCrit?" crit":"")}>
+                    {chk&&<span style={{color:"#fff",fontSize:17,fontWeight:800}}>&#10003;</span>}
+                  </div>
+                  <div style={{flex:1}}>
+                    <div style={{fontSize:14,color:chk?"#BBB":"#1A1000",textDecoration:chk?"line-through":"none",fontWeight:chk?400:500,lineHeight:1.3}}>{item.t}</div>
+                    {isCrit&&<div style={{fontSize:10,color:"#CC2020",fontWeight:800,marginTop:3,letterSpacing:".07em"}}>CRITIQUE</div>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
+      <div style={{marginTop:14}}>
+        <div style={{display:"flex",flexWrap:"wrap",gap:8,marginBottom:8}}>
+          <button className="gp-btn" style={{padding:"11px 18px",fontSize:14,fontWeight:800,borderRadius:14}} onClick={validate} disabled={busy}>{busy?"Validation...":"Valider"}</button>
+          <button className="gp-out" style={{padding:"11px 14px",fontSize:13,fontWeight:700,borderRadius:14}} onClick={toggleAll}>{allOpen?"Tout fermer":"Tout ouvrir"}</button>
+          <button className="gp-out" style={{padding:"11px 14px",fontSize:13,fontWeight:700,borderRadius:14}} onClick={resetChecks}>Reset</button>
+          <button className="gp-out" style={{padding:"11px 14px",fontSize:13,fontWeight:700,borderRadius:14}} onClick={exportCSV}>Exporter l'historique</button>
+        </div>
+        <button className="gp-out" style={{padding:"11px 14px",fontSize:13,fontWeight:700,borderRadius:14}} onClick={exportMonth}>Exporter le mois</button>
+      </div>
+      {showHist&&(
+        <div className="gp-ov" onClick={function(){setShowHist(false);}}>
+          <div className="gp-sh" onClick={function(e){e.stopPropagation();}}>
+            <div style={{width:30,height:3,background:"#E0C080",borderRadius:3,margin:"0 auto 14px"}}/>
+            <div className="cin" style={{fontSize:14,color:"#8B5E1A",marginBottom:12}}>Historique - {cl.title}</div>
+            {hist.length===0 ? (
+              <div style={{color:"#B07820",textAlign:"center",padding:"16px 0"}}>Aucune validation</div>
+            ) : (
+              hist.slice(0,20).map(function(h,i){
+                return (
+                  <div key={i} style={{padding:"9px 0",borderBottom:"1.5px solid #F0D890"}}>
+                    <div style={{display:"flex",justifyContent:"space-between",marginBottom:2}}>
+                      <span style={{fontSize:13,fontWeight:600,color:"#3A2000"}}>{h.date}</span>
+                      <span style={{fontSize:12,fontWeight:700,color:h.pct===100?"#1A8A40":"#C8821A"}}>{h.pct}%</span>
+                    </div>
+                    <div style={{fontSize:11,color:"#A06018"}}>
+                      {h.user} &middot; {h.done}/{h.total}{h.dist?" - "+h.dist+"m":""}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+            <button className="gp-out" style={{width:"100%",marginTop:12,padding:10}} onClick={function(){setShowHist(false);}}>Fermer</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RHTab(props){
+  var user=props.user,users=props.users,saveUsers=props.saveUsers,notify=props.notify;
+  var [sel,setSel]=useState(null);
+  var [rhTab,setRhTab]=useState("team");
+  var [tr,setTr]=useState({});
+  var [docs,setDocs]=useState({});
+  var [edit,setEdit]=useState(null);
+  var [add,setAdd]=useState(false);
+  var [showAddDoc,setShowAddDoc]=useState(false);
+  var [newDoc,setNewDoc]=useState({uid:"",type:"contrat",label:"",date:"",url:"",notes:""});
+  var [newU,setNewU]=useState({name:"",pin:"",role:"barman",phone:"",email:"",hired:"",notes:""});
+  var isMgr=user.role==="manager";
+
+  useEffect(function(){
+    dbGet("gp_tr").then(function(t){if(t)setTr(t);});
+    dbGet("gp_docs").then(function(d){if(d)setDocs(d);});
+  },[]);
+
+  function saveTr(t){setTr(t);dbSet("gp_tr",t);}
+  function saveDocs(d){setDocs(d);dbSet("gp_docs",d);}
+
+  function toggleTr(uid,tid){
+    var k=uid+"_"+tid;
+    var n=Object.assign({},tr);
+    n[k]=tr[k]?null:new Date().toLocaleDateString("fr-FR");
+    saveTr(n);
+    notify(n[k]?"Formation validee":"Formation retiree");
+  }
+
+  function toggleActive(id){
+    saveUsers(users.map(function(u){
+      return u.id===id?Object.assign({},u,{active:!u.active}):u;
+    }));
+    notify("Statut mis a jour");
+  }
+
+  function doEdit(){
+    saveUsers(users.map(function(u){return u.id===edit.id?edit:u;}));
+    if(sel&&sel.id===edit.id)setSel(edit);
+    setEdit(null);
+    notify("Mis a jour");
+  }
+
+  function doAdd(){
+    if(!newU.name.trim()||newU.pin.length<4){notify("Nom et PIN requis");return;}
+    var nu=Object.assign({},newU,{id:"u"+Date.now(),active:true});
+    saveUsers(users.concat([nu]));
+    setAdd(false);
+    setNewU({name:"",pin:"",role:"barman",phone:"",email:"",hired:"",notes:""});
+    notify("Membre ajoute");
+  }
+
+  function addDoc(){
+    if(!newDoc.uid||!newDoc.label.trim()){notify("Employe et titre requis");return;}
+    var d=Object.assign({},docs);
+    var uid=newDoc.uid;
+    if(!d[uid])d[uid]=[];
+    var entry=Object.assign({},newDoc,{id:"doc"+Date.now()});
+    d[uid]=[entry].concat(d[uid]);
+    saveDocs(d);
+    setShowAddDoc(false);
+    setNewDoc({uid:"",type:"contrat",label:"",date:"",url:"",notes:""});
+    notify("Document ajoute !");
+  }
+
+  function delDoc(uid,docId){
+    if(!window.confirm("Supprimer ce document ?"))return;
+    var d=Object.assign({},docs);
+    d[uid]=(d[uid]||[]).filter(function(x){return x.id!==docId;});
+    saveDocs(d);
+    notify("Document supprime");
+  }
+
+  function setEditField(field,value){
+    setEdit(function(p){return Object.assign({},p,{[field]:value});});
+  }
+  function setNewUField(field,value){
+    setNewU(function(p){return Object.assign({},p,{[field]:value});});
+  }
+  function setNewDocField(field,value){
+    setNewDoc(function(p){return Object.assign({},p,{[field]:value});});
+  }
+
+  if(sel&&!edit){
+    var sRole=ROLES[sel.role];
+    var doneList=TRAININGS.filter(function(m){return tr[sel.id+"_"+m.id];});
+    var trPct=Math.round(doneList.length/TRAININGS.length*100);
+    return (
+      <div>
+        <button className="gp-out" style={{fontSize:12,padding:"6px 12px",marginBottom:14}} onClick={function(){setSel(null);}}>&#8592; Equipe</button>
+        <div className="gp-card" style={{padding:"16px 14px",marginBottom:12}}>
+          <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:12}}>
+            <div style={{width:48,height:48,borderRadius:13,background:sRole.color+"18",display:"flex",alignItems:"center",justifyContent:"center",fontSize:24,flexShrink:0}}>{sRole.icon}</div>
+            <div style={{flex:1}}>
+              <div className="cin" style={{fontSize:16,fontWeight:700,color:"#3A2000"}}>{sel.name}</div>
+              <div style={{fontSize:12,color:"#A06018",marginTop:1}}>{sRole.label}</div>
+              <span className="gp-bdg" style={{marginTop:5,display:"inline-flex",background:sel.active?"#EDFBF2":"#FDF6EC",border:"1px solid "+(sel.active?"#90DCA8":"#E0C080"),color:sel.active?"#1A8A40":"#A06018",fontSize:9}}>{sel.active?"● Actif":"○ Inactif"}</span>
+            </div>
+            {isMgr&&<button className="gp-out" style={{fontSize:11,padding:"5px 10px"}} onClick={function(){setEdit(Object.assign({},sel));}}>✏️</button>}
+          </div>
+          <div style={{background:"#FDF6EC",borderRadius:8,padding:"6px 10px",marginBottom:5}}>
+            <span style={{fontSize:10,color:"#A06018"}}>Tel: </span>
+            <span style={{fontSize:12,color:"#6B4A10"}}>{sel.phone||"-"}</span>
+          </div>
+          <div style={{background:"#FDF6EC",borderRadius:8,padding:"6px 10px",marginBottom:5}}>
+            <span style={{fontSize:10,color:"#A06018"}}>Email: </span>
+            <span style={{fontSize:12,color:"#6B4A10"}}>{sel.email||"-"}</span>
+          </div>
+          <div style={{background:"#FDF6EC",borderRadius:8,padding:"6px 10px",marginBottom:5}}>
+            <span style={{fontSize:10,color:"#A06018"}}>Embauche: </span>
+            <span style={{fontSize:12,color:"#6B4A10"}}>{sel.hired||"-"}</span>
+          </div>
+          <div style={{background:"#FDF6EC",borderRadius:8,padding:"6px 10px",marginBottom:5}}>
+            <span style={{fontSize:10,color:"#A06018"}}>Formations: </span>
+            <span style={{fontSize:12,color:"#6B4A10"}}>{doneList.length}/{TRAININGS.length}</span>
+          </div>
+          {sel.notes&&<div style={{background:"#FDF6EC",borderRadius:8,padding:"8px 10px",fontSize:12,color:"#6B4A10",marginTop:4}}>{sel.notes}</div>}
+        </div>
+        <div className="gp-sl" style={{marginBottom:8}}>Formations</div>
+        <div style={{height:7,background:"#F0D8A0",borderRadius:7,overflow:"hidden",marginBottom:10}}>
+          <div style={{height:"100%",width:trPct+"%",borderRadius:7,transition:"width .4s",background:trPct===100?"linear-gradient(90deg,#1A8A40,#2DAA6B)":"linear-gradient(90deg,#C8821A,#F0A830)"}}/>
+        </div>
+        {TRAININGS.map(function(m){
+          var isDone=!!tr[sel.id+"_"+m.id];
+          return (
+            <div key={m.id} className={"gp-trrow"+(isDone?" done":"")} onClick={function(){if(isMgr)toggleTr(sel.id,m.id);}}>
+              <span style={{fontSize:17}}>{m.icon}</span>
+              <div style={{flex:1}}>
+                <div style={{fontSize:13,color:isDone?"#1A8A40":"#6B4A10",fontWeight:isDone?600:400}}>{m.label}</div>
+                {isDone&&<div style={{fontSize:10,color:"#1A8A40"}}>Valide le {tr[sel.id+"_"+m.id]}</div>}
+              </div>
+              <div style={{width:22,height:22,borderRadius:6,display:"flex",alignItems:"center",justifyContent:"center",background:isDone?"linear-gradient(135deg,#1A8A40,#2DAA6B)":"#FDF6EC",border:"2px solid "+(isDone?"#1A8A40":"#E0C080")}}>
+                {isDone&&<span style={{color:"#fff",fontSize:13,fontWeight:700}}>&#10003;</span>}
+              </div>
+            </div>
+          );
+        })}
+        {!isMgr&&<div style={{fontSize:10,color:"#B07820",textAlign:"center",marginTop:8}}>Seul le manager valide les formations</div>}
+      </div>
+    );
+  }
+
+  if(edit){
+    return (
+      <div>
+        <button className="gp-out" style={{fontSize:12,padding:"6px 12px",marginBottom:14}} onClick={function(){setEdit(null);}}>&#8592; Annuler</button>
+        <div className="cin" style={{fontSize:14,color:"#3A2000",marginBottom:12}}>Modifier - {edit.name}</div>
+        <div style={{marginBottom:10}}>
+          <div className="gp-sl" style={{marginBottom:4}}>Nom</div>
+          <input className="gp-inp" type="text" value={edit.name||""} onChange={function(e){setEditField("name",e.target.value);}}/>
+        </div>
+        <div style={{marginBottom:10}}>
+          <div className="gp-sl" style={{marginBottom:4}}>PIN</div>
+          <input className="gp-inp" type="password" value={edit.pin||""} onChange={function(e){setEditField("pin",e.target.value);}}/>
+        </div>
+        <div style={{marginBottom:10}}>
+          <div className="gp-sl" style={{marginBottom:4}}>Tel</div>
+          <input className="gp-inp" type="tel" value={edit.phone||""} onChange={function(e){setEditField("phone",e.target.value);}}/>
+        </div>
+        <div style={{marginBottom:10}}>
+          <div className="gp-sl" style={{marginBottom:4}}>Email</div>
+          <input className="gp-inp" type="email" value={edit.email||""} onChange={function(e){setEditField("email",e.target.value);}}/>
+        </div>
+        <div style={{marginBottom:10}}>
+          <div className="gp-sl" style={{marginBottom:4}}>Embauche</div>
+          <input className="gp-inp" type="date" value={edit.hired||""} onChange={function(e){setEditField("hired",e.target.value);}}/>
+        </div>
+        <div style={{marginBottom:10}}>
+          <div className="gp-sl" style={{marginBottom:4}}>Role</div>
+          <select className="gp-inp" value={edit.role} onChange={function(e){setEditField("role",e.target.value);}}>
+            {Object.keys(ROLES).map(function(k){return <option key={k} value={k}>{ROLES[k].icon} {ROLES[k].label}</option>;})}
+          </select>
+        </div>
+        <div style={{marginBottom:10}}>
+          <div className="gp-sl" style={{marginBottom:4}}>Notes</div>
+          <textarea className="gp-inp" rows="3" value={edit.notes||""} style={{resize:"vertical"}} onChange={function(e){setEditField("notes",e.target.value);}}/>
+        </div>
+        <div style={{display:"flex",gap:10}}>
+          <button className="gp-out" style={{flex:1,padding:11}} onClick={function(){setEdit(null);}}>Annuler</button>
+          <button className="gp-btn" style={{flex:1,padding:11}} onClick={doEdit}>Enregistrer</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div style={{display:"flex",gap:5,marginBottom:14,background:"#FFF8EE",borderRadius:14,padding:4,border:"1.5px solid #EDD9A0"}}>
+        <button onClick={function(){setRhTab("team");}}
+          style={{flex:1,padding:"9px 4px",border:"none",cursor:"pointer",borderRadius:11,fontWeight:700,fontSize:12,fontFamily:"Outfit,sans-serif",background:rhTab==="team"?"linear-gradient(135deg,#C8821A,#F0A830)":"transparent",color:rhTab==="team"?"#fff":"#A06018"}}>
+          👥 Equipe
+        </button>
+        <button onClick={function(){setRhTab("docs");}}
+          style={{flex:1,padding:"9px 4px",border:"none",cursor:"pointer",borderRadius:11,fontWeight:700,fontSize:12,fontFamily:"Outfit,sans-serif",background:rhTab==="docs"?"linear-gradient(135deg,#C8821A,#F0A830)":"transparent",color:rhTab==="docs"?"#fff":"#A06018"}}>
+          📁 {isMgr?"Documents":"Mes Docs"}
+        </button>
+      </div>
+
+      {rhTab==="docs" && (
+        <div>
+          {isMgr && (
+            <div style={{display:"flex",justifyContent:"flex-end",marginBottom:10}}>
+              <button className="gp-btn" style={{fontSize:11,padding:"7px 14px"}}
+                onClick={function(){setNewDocField("uid",user.id);setShowAddDoc(true);}}>
+                + Ajouter document
+              </button>
+            </div>
+          )}
+          <DocsView uid={user.id} docs={docs} isMgr={isMgr} onDelete={delDoc}/>
+        </div>
+      )}
+
+      {rhTab==="team" && (
+        <div>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+            <div className="cin" style={{fontSize:17,fontWeight:700,color:"#3A2000"}}>Equipe 👤</div>
+            {isMgr&&<button className="gp-btn" style={{fontSize:11,padding:"6px 12px"}} onClick={function(){setAdd(true);}}>+ Ajouter</button>}
+          </div>
+          {users.map(function(u){
+            var role=ROLES[u.role];
+            var dn=TRAININGS.filter(function(m){return tr[u.id+"_"+m.id];}).length;
+            return (
+              <div key={u.id} className="gp-card" style={{padding:"12px 13px",cursor:"pointer",opacity:u.active?1:.45,marginBottom:8}} onClick={function(){setSel(u);}}>
+                <div style={{display:"flex",alignItems:"center",gap:11}}>
+                  <div style={{width:40,height:40,borderRadius:11,background:role.color+"18",display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,flexShrink:0}}>{role.icon}</div>
+                  <div style={{flex:1}}>
+                    <div style={{fontSize:14,fontWeight:700,color:"#3A2000"}}>{u.name}</div>
+                    <div style={{fontSize:11,color:"#A06018"}}>{role.label}</div>
+                  </div>
+                  <div style={{textAlign:"right"}}>
+                    <div style={{fontSize:12,fontWeight:700,color:dn===TRAININGS.length?"#1A8A40":"#C8821A"}}>{dn}/{TRAININGS.length}</div>
+                    <div style={{fontSize:9,color:"#A06018"}}>formations</div>
+                  </div>
+                  {isMgr&&(
+                    <button className="gp-out" style={{fontSize:10,padding:"4px 8px",marginLeft:4}}
+                      onClick={function(e){e.stopPropagation();toggleActive(u.id);}}>
+                      {u.active?"⏸":"▶"}
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {add && (
+        <div className="gp-ov" onClick={function(){setAdd(false);}}>
+          <div className="gp-sh" onClick={function(e){e.stopPropagation();}}>
+            <div style={{width:30,height:3,background:"#E0C080",borderRadius:3,margin:"0 auto 14px"}}/>
+            <div className="cin" style={{fontSize:14,color:"#8B5E1A",marginBottom:12}}>Nouveau membre</div>
+            <div style={{marginBottom:9}}>
+              <div className="gp-sl" style={{marginBottom:4}}>Nom complet</div>
+              <input className="gp-inp" type="text" value={newU.name} onChange={function(e){setNewUField("name",e.target.value);}}/>
+            </div>
+            <div style={{marginBottom:9}}>
+              <div className="gp-sl" style={{marginBottom:4}}>PIN (4-6 chiffres)</div>
+              <input className="gp-inp" type="password" value={newU.pin} onChange={function(e){setNewUField("pin",e.target.value);}}/>
+            </div>
+            <div style={{marginBottom:9}}>
+              <div className="gp-sl" style={{marginBottom:4}}>Tel</div>
+              <input className="gp-inp" type="tel" value={newU.phone} onChange={function(e){setNewUField("phone",e.target.value);}}/>
+            </div>
+            <div style={{marginBottom:9}}>
+              <div className="gp-sl" style={{marginBottom:4}}>Email</div>
+              <input className="gp-inp" type="email" value={newU.email} onChange={function(e){setNewUField("email",e.target.value);}}/>
+            </div>
+            <div style={{marginBottom:9}}>
+              <div className="gp-sl" style={{marginBottom:4}}>Date embauche</div>
+              <input className="gp-inp" type="date" value={newU.hired} onChange={function(e){setNewUField("hired",e.target.value);}}/>
+            </div>
+            <div style={{marginBottom:9}}>
+              <div className="gp-sl" style={{marginBottom:4}}>Role</div>
+              <select className="gp-inp" value={newU.role} onChange={function(e){setNewUField("role",e.target.value);}}>
+                {Object.keys(ROLES).map(function(k){return <option key={k} value={k}>{ROLES[k].icon} {ROLES[k].label}</option>;})}
+              </select>
+            </div>
+            <div style={{display:"flex",gap:10,marginTop:6}}>
+              <button className="gp-out" style={{flex:1,padding:11}} onClick={function(){setAdd(false);}}>Annuler</button>
+              <button className="gp-btn" style={{flex:1,padding:11}} onClick={doAdd}>Ajouter</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showAddDoc && (
+        <div className="gp-ov" onClick={function(){setShowAddDoc(false);}}>
+          <div className="gp-sh" onClick={function(e){e.stopPropagation();}}>
+            <div style={{width:30,height:3,background:"#E0C080",borderRadius:3,margin:"0 auto 14px"}}/>
+            <div className="cin" style={{fontSize:14,color:"#8B5E1A",marginBottom:12}}>Ajouter un document</div>
+            <div style={{marginBottom:9}}>
+              <div className="gp-sl" style={{marginBottom:4}}>Employe</div>
+              <select className="gp-inp" value={newDoc.uid} onChange={function(e){setNewDocField("uid",e.target.value);}}>
+                <option value="">-- Choisir --</option>
+                {users.map(function(u){return <option key={u.id} value={u.id}>{ROLES[u.role].icon} {u.name}</option>;})}
+              </select>
+            </div>
+            <div style={{marginBottom:9}}>
+              <div className="gp-sl" style={{marginBottom:4}}>Type de document</div>
+              <select className="gp-inp" value={newDoc.type} onChange={function(e){setNewDocField("type",e.target.value);}}>
+                {DOC_TYPES.map(function(dt){return <option key={dt.id} value={dt.id}>{dt.icon} {dt.label}</option>;})}
+              </select>
+            </div>
+            <div style={{marginBottom:9}}>
+              <div className="gp-sl" style={{marginBottom:4}}>Titre / Reference</div>
+              <input className="gp-inp" type="text" placeholder="Ex: Contrat CDI Mars 2025" value={newDoc.label} onChange={function(e){setNewDocField("label",e.target.value);}}/>
+            </div>
+            <div style={{marginBottom:9}}>
+              <div className="gp-sl" style={{marginBottom:4}}>Date</div>
+              <input className="gp-inp" type="date" value={newDoc.date} onChange={function(e){setNewDocField("date",e.target.value);}}/>
+            </div>
+            <div style={{marginBottom:9}}>
+              <div className="gp-sl" style={{marginBottom:4}}>Lien (Google Drive, etc.)</div>
+              <input className="gp-inp" type="url" placeholder="https://drive.google.com/..." value={newDoc.url} onChange={function(e){setNewDocField("url",e.target.value);}}/>
+            </div>
+            <div style={{marginBottom:9}}>
+              <div className="gp-sl" style={{marginBottom:4}}>Notes</div>
+              <textarea className="gp-inp" rows="2" value={newDoc.notes} style={{resize:"vertical"}} onChange={function(e){setNewDocField("notes",e.target.value);}}/>
+            </div>
+            <div style={{display:"flex",gap:10}}>
+              <button className="gp-out" style={{flex:1,padding:11}} onClick={function(){setShowAddDoc(false);}}>Annuler</button>
+              <button className="gp-btn" style={{flex:1,padding:11}} onClick={addDoc}>Ajouter</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DocsView(props){
+  var uid=props.uid, docs=props.docs, isMgr=props.isMgr, onDelete=props.onDelete;
+  var udocs=docs[uid]||[];
+  if(udocs.length===0){
+    return (
+      <div style={{textAlign:"center",padding:"24px 0",color:"#B07820"}}>
+        <div style={{fontSize:32,marginBottom:8}}>📭</div>
+        <div style={{fontSize:13,fontWeight:700,color:"#8B5E1A",marginBottom:4}}>Aucun document</div>
+        {isMgr&&<div style={{fontSize:11,color:"#C0A060"}}>Utilisez + Ajouter pour deposer un document</div>}
+      </div>
+    );
+  }
+  return (
+    <div>
+      {udocs.map(function(doc){
+        var dt=DOC_TYPES.find(function(x){return x.id===doc.type;})||{icon:"📎",label:doc.type};
+        return (
+          <div key={doc.id} style={{background:"#FFFBF0",border:"1.5px solid #EDD9A0",borderRadius:14,padding:"12px 14px",marginBottom:8}}>
+            <div style={{display:"flex",alignItems:"flex-start",gap:10}}>
+              <span style={{fontSize:24,flexShrink:0}}>{dt.icon}</span>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{fontSize:14,fontWeight:700,color:"#3A2000"}}>{doc.label}</div>
+                <div style={{fontSize:11,color:"#A06018",marginTop:2}}>
+                  {dt.label}{doc.date?" - "+doc.date:""}
+                </div>
+                {doc.notes&&(
+                  <div style={{fontSize:11,color:"#806030",marginTop:4,fontStyle:"italic"}}>{doc.notes}</div>
+                )}
+                {doc.url&&(
+                  <a href={doc.url} target="_blank" rel="noopener noreferrer"
+                    style={{display:"inline-block",marginTop:6,fontSize:12,fontWeight:700,color:"#C8821A",textDecoration:"none",background:"#FFF3D0",padding:"4px 12px",borderRadius:50,border:"1.5px solid #EDD9A0"}}>
+                    🔗 Ouvrir le document
+                  </a>
+                )}
+              </div>
+              {isMgr&&(
+                <button onClick={function(){onDelete(uid,doc.id);}}
+                  style={{background:"none",border:"none",cursor:"pointer",color:"#CC4040",fontSize:18,flexShrink:0,padding:"2px 4px"}}>
+                  🗑
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function PlanningTab(props){
+  var users=props.users, notify=props.notify;
+  var [view,setView]=useState("week");
+  var [parsing,setParsing]=useState(false);
+  var [pubPlan,setPubPlan]=useState(null);
+  var [pubDate,setPubDate]=useState("");
+  var [previewImg,setPreviewImg]=useState(null);
+
+  useEffect(function(){
+    dbGet("gp_pubplan").then(function(p){
+      if(p){setPubPlan(p.data);setPubDate(p.date);}
+    });
+  },[]);
+
+  function handlePhoto(e){
+    var file=e.target.files&&e.target.files[0];
+    if(!file)return;
+    setParsing(true);
+    notify("📷 Lecture du planning en cours...");
+    var reader=new FileReader();
+    reader.onload=function(ev){
+      var b64=ev.target.result.split(",")[1];
+      var mime=file.type||"image/jpeg";
+      setPreviewImg(ev.target.result);
+      var empNames=users.map(function(u){return u.name;}).join(", ");
+      var payload={
+        model:"claude-sonnet-4-20250514",
+        max_tokens:2000,
+        system:"Reponds UNIQUEMENT en JSON valide. Format: {semaine:string, employes:[{nom:string, jours:{Lun:string,Mar:string,Mer:string,Jeu:string,Ven:string,Sam:string,Dim:string}}]}. Codes: 0=absent, 1=present, CP=conges payes, B=bureau, L=libere, horaire ex 17H. Case vide = 0.",
+        messages:[{role:"user",content:[
+          {type:"image",source:{type:"base64",media_type:mime,data:b64}},
+          {type:"text",text:"Planning Golden Pub. Employes: "+empNames+". Analyse et retourne le JSON."}
+        ]}]
+      };
+      fetch("https://api.anthropic.com/v1/messages",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(payload)
+      })
+      .then(function(r){return r.json();})
+      .then(function(data){
+        var txt=(data.content&&data.content[0]&&data.content[0].text)||"{}";
+        var s=txt.indexOf("{");
+        var e2=txt.lastIndexOf("}")+1;
+        if(s>-1&&e2>s){
+          try{
+            setPubPlan(JSON.parse(txt.slice(s,e2)));
+            setParsing(false);
+            notify("✅ Planning lu ! Verifiez et publiez.");
+          }catch(er){
+            setParsing(false);
+            notify("Erreur de lecture du planning");
+          }
+        }else{
+          setParsing(false);
+          notify("Impossible de lire le planning");
+        }
+      })
+      .catch(function(){
+        setParsing(false);
+        notify("Erreur de connexion");
+      });
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function publishPlan(){
+    if(!pubPlan)return;
+    var now=new Date().toLocaleString("fr-FR");
+    dbSet("gp_pubplan",{data:pubPlan,date:now});
+    setPubDate(now);
+    notify("📢 Planning publie a toute l'equipe !");
+  }
+
+  function codeStyle(code){
+    if(!code||code==="0"||code==="")return{bg:"#F5F0E8",color:"#CCC",fw:400};
+    if(code==="1")return{bg:"#E8F5EE",color:"#1A8A40",fw:700};
+    if(code==="CP")return{bg:"#FFF3D0",color:"#C8821A",fw:700};
+    if(code==="B")return{bg:"#E8F0FF",color:"#3B5BDB",fw:700};
+    if(code==="L")return{bg:"#FFF0F0",color:"#CC3030",fw:700};
+    if(code&&code.indexOf("H")>-1)return{bg:"#F3E8FF",color:"#7B2FBE",fw:700};
+    return{bg:"#FFF8EE",color:"#8B5E1A",fw:600};
+  }
+
+  var jours=["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
+
+  return (
+    <div>
+      <div className="cin" style={{fontSize:17,fontWeight:700,color:"#3A2000",marginBottom:14}}>Planning 📅</div>
+      <div style={{display:"flex",gap:5,marginBottom:14,background:"#FFF8EE",borderRadius:14,padding:4,border:"1.5px solid #EDD9A0"}}>
+        <button onClick={function(){setView("week");}}
+          style={{flex:1,padding:"9px 4px",border:"none",cursor:"pointer",borderRadius:11,fontWeight:700,fontSize:13,fontFamily:"Outfit,sans-serif",background:view==="week"?"linear-gradient(135deg,#C8821A,#F0A830)":"transparent",color:view==="week"?"#fff":"#A06018"}}>
+          📅 Semaine
+        </button>
+        <button onClick={function(){setView("upload");}}
+          style={{flex:1,padding:"9px 4px",border:"none",cursor:"pointer",borderRadius:11,fontWeight:700,fontSize:13,fontFamily:"Outfit,sans-serif",background:view==="upload"?"linear-gradient(135deg,#C8821A,#F0A830)":"transparent",color:view==="upload"?"#fff":"#A06018"}}>
+          📷 Importer
+        </button>
+      </div>
+
+      {view==="upload" && (
+        <div>
+          <div style={{background:"#FFFBF0",border:"2px dashed #EDD9A0",borderRadius:18,padding:"24px 16px",textAlign:"center",marginBottom:14}}>
+            <div style={{fontSize:40,marginBottom:8}}>📷</div>
+            <div style={{fontSize:15,fontWeight:700,color:"#8B5E1A",marginBottom:6}}>Importer un planning</div>
+            <div style={{fontSize:12,color:"#A06018",marginBottom:16,lineHeight:1.5}}>
+              Photo de ton tableau Excel - l'IA le lit automatiquement
+            </div>
+            <label style={{display:"inline-block",padding:"11px 24px",background:"linear-gradient(135deg,#C8821A,#F0A830)",color:"#fff",borderRadius:14,fontWeight:800,fontSize:14,cursor:"pointer",boxShadow:"0 4px 14px rgba(200,120,20,.35)"}}>
+              {parsing?"⏳ Analyse...":"📷 Choisir une photo"}
+              <input type="file" accept="image/*" capture="environment" style={{display:"none"}} onChange={handlePhoto} disabled={parsing}/>
+            </label>
+          </div>
+
+          {previewImg && (
+            <div style={{marginBottom:14,borderRadius:14,overflow:"hidden",border:"1.5px solid #EDD9A0"}}>
+              <img src={previewImg} alt="Planning" style={{width:"100%",display:"block"}}/>
+            </div>
+          )}
+
+          {pubPlan&&pubPlan.employes && (
+            <div>
+              <div style={{background:"#FFFBF0",border:"1.5px solid #EDD9A0",borderRadius:14,padding:"12px 14px",marginBottom:12}}>
+                <div style={{fontSize:13,fontWeight:700,color:"#8B5E1A",marginBottom:8}}>
+                  Planning detecte : {pubPlan.semaine||""}
+                </div>
+                <div style={{overflowX:"auto"}}>
+                  <table style={{width:"100%",borderCollapse:"collapse",fontSize:11}}>
+                    <thead>
+                      <tr>
+                        <th style={{padding:"4px 5px",color:"#8B5E1A",fontWeight:700,textAlign:"left"}}>Employe</th>
+                        {jours.map(function(j){
+                          return <th key={j} style={{padding:"4px 5px",color:"#8B5E1A",fontWeight:700,textAlign:"center"}}>{j}</th>;
+                        })}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pubPlan.employes.map(function(emp,i){
+                        return (
+                          <tr key={i} style={{borderTop:"1px solid #F0D8A0"}}>
+                            <td style={{padding:"5px 5px",fontWeight:600,color:"#3A2000",whiteSpace:"nowrap"}}>{emp.nom}</td>
+                            {jours.map(function(j){
+                              var code=(emp.jours&&emp.jours[j])||"0";
+                              var st=codeStyle(code);
+                              return (
+                                <td key={j} style={{padding:"4px 2px",textAlign:"center"}}>
+                                  <span style={{display:"inline-block",minWidth:24,padding:"1px 3px",borderRadius:5,background:st.bg,color:st.color,fontWeight:st.fw,fontSize:10}}>
+                                    {code==="0"?"·":code}
+                                  </span>
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <button className="gp-btn" style={{width:"100%",padding:14,fontSize:15,fontWeight:800}} onClick={publishPlan}>
+                📢 Publier le planning a l'equipe
+              </button>
+              {pubDate&&<div style={{textAlign:"center",fontSize:11,color:"#A06018",marginTop:8}}>Derniere publication : {pubDate}</div>}
+            </div>
+          )}
+        </div>
+      )}
+
+      {view==="week" && (
+        <div>
+          {pubPlan&&pubPlan.employes ? (
+            <div>
+              {pubDate&&<div style={{fontSize:11,color:"#A06018",marginBottom:10,textAlign:"center"}}>Planning {pubPlan.semaine||""} - publie le {pubDate}</div>}
+              <div style={{overflowX:"auto",marginBottom:12}}>
+                <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
+                  <thead>
+                    <tr style={{background:"#FFF3D0"}}>
+                      <th style={{padding:"8px 10px",color:"#8B5E1A",fontWeight:800,textAlign:"left"}}>Employe</th>
+                      {jours.map(function(j){
+                        return <th key={j} style={{padding:"8px 4px",color:"#8B5E1A",fontWeight:600,textAlign:"center",fontSize:11}}>{j}</th>;
+                      })}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pubPlan.employes.map(function(emp,i){
+                      var u=users.find(function(x){return x.name.toLowerCase()===emp.nom.toLowerCase();});
+                      var role=u?ROLES[u.role]:null;
+                      return (
+                        <tr key={i} style={{borderBottom:"1px solid #F0D8A0",background:i%2===0?"#FFFBF0":"#FFF8EE"}}>
+                          <td style={{padding:"7px 10px"}}>
+                            <div style={{fontWeight:700,color:"#3A2000",fontSize:13}}>
+                              {role?role.icon+" ":""}{emp.nom}
+                            </div>
+                          </td>
+                          {jours.map(function(j){
+                            var code=(emp.jours&&emp.jours[j])||"0";
+                            var st=codeStyle(code);
+                            return (
+                              <td key={j} style={{padding:"6px 2px",textAlign:"center"}}>
+                                <span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:28,height:28,borderRadius:7,background:st.bg,color:st.color,fontWeight:st.fw,fontSize:10}}>
+                                  {code==="0"?"·":code==="1"?"✓":code}
+                                </span>
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <div style={{background:"#FFF8EE",border:"1.5px solid #EDD9A0",borderRadius:12,padding:"10px 14px"}}>
+                <div style={{fontSize:11,fontWeight:700,color:"#8B5E1A",marginBottom:6}}>Legende</div>
+                <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
+                  <span style={{display:"inline-flex",alignItems:"center",gap:5,fontSize:11,color:"#6B4A20"}}><span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:22,height:22,borderRadius:5,background:"#E8F5EE",color:"#1A8A40",fontWeight:700,fontSize:10}}>✓</span>Present</span>
+                  <span style={{display:"inline-flex",alignItems:"center",gap:5,fontSize:11,color:"#6B4A20"}}><span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:22,height:22,borderRadius:5,background:"#FFF3D0",color:"#C8821A",fontWeight:700,fontSize:10}}>CP</span>Conges</span>
+                  <span style={{display:"inline-flex",alignItems:"center",gap:5,fontSize:11,color:"#6B4A20"}}><span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:22,height:22,borderRadius:5,background:"#E8F0FF",color:"#3B5BDB",fontWeight:700,fontSize:10}}>B</span>Bureau</span>
+                  <span style={{display:"inline-flex",alignItems:"center",gap:5,fontSize:11,color:"#6B4A20"}}><span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:22,height:22,borderRadius:5,background:"#FFF0F0",color:"#CC3030",fontWeight:700,fontSize:10}}>L</span>Libere</span>
+                  <span style={{display:"inline-flex",alignItems:"center",gap:5,fontSize:11,color:"#6B4A20"}}><span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:22,height:22,borderRadius:5,background:"#F5F0E8",color:"#CCC",fontWeight:700,fontSize:10}}>·</span>Absent</span>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div style={{textAlign:"center",padding:"40px 20px",color:"#B07820"}}>
+              <div style={{fontSize:48,marginBottom:12}}>📅</div>
+              <div style={{fontSize:15,fontWeight:700,color:"#8B5E1A",marginBottom:8}}>Aucun planning publie</div>
+              <div style={{fontSize:12,color:"#A06018",marginBottom:20,lineHeight:1.6}}>
+                Le manager peut importer et publier<br/>le planning depuis l'onglet Importer
+              </div>
+              <button className="gp-btn" style={{padding:"12px 24px",fontSize:14}} onClick={function(){setView("upload");}}>
+                📷 Importer un planning
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+// Mount React app
+const container = document.getElementById('root');
+const root = ReactDOM.createRoot(container);
+root.render(<App />);
+
+// Hide splash screen once app is ready
+setTimeout(function() {
+  var splash = document.getElementById('splash');
+  if (splash) {
+    splash.classList.add('hide');
+    setTimeout(function() { splash.remove(); }, 500);
+  }
+}, 1200);
+  </script>
+
+  <script>
+    // Register Service Worker for PWA offline support
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('sw.js')
+          .then(function(reg) { console.log('[SW] Registered:', reg.scope); })
+          .catch(function(err) { console.warn('[SW] Failed:', err); });
+      });
+    }
+  </script>
+
+</body>
+</html>
